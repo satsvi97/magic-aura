@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 — quieter water over the text
+
+- **The front swell is more transparent over the chat:** opacity 0.55 → 0.42 and the crest light on its
+  upper edge is softer, so a wave crossing long messages no longer washes the text out. It still reads
+  as water and keeps fading out towards the input box.
+
 ## 0.8.0 — fallen tide
 
 - **New scene «Падший прилив» (`seastorm`):** dark green-teal sea storm — layered swells at the

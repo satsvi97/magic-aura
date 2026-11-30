@@ -32,7 +32,7 @@ registerEffect({
         const count = clamp(Math.round(p.bands ?? 3), 1, 4);
         const foamOn = p.foam !== false && !env.lite;
         /* прозрачность ближнего вала поверх чата: текст под водой должен читаться */
-        const frontAlpha = clamp(p.frontAlpha ?? 0.55, 0.1, 1);
+        const frontAlpha = clamp(p.frontAlpha ?? 0.42, 0.1, 1);
         let bands = [];
         let front = null;
         let sparks = [];
@@ -85,9 +85,9 @@ registerEffect({
                 if (b.grdF) return b.grdF;
                 const g = ctx.createLinearGradient(0, b.y - b.amp * 2, 0, h);
                 /* передний вал гаснет книзу: под ним читаются и текст, и поле ввода */
-                g.addColorStop(0, `rgba(${crest},0.24)`);
-                g.addColorStop(0.3, `rgba(${color},${(b.a * 0.8).toFixed(3)})`);
-                g.addColorStop(1, `rgba(${color},${(b.a * 0.2).toFixed(3)})`);
+                g.addColorStop(0, `rgba(${crest},0.15)`);
+                g.addColorStop(0.22, `rgba(${color},${(b.a * 0.62).toFixed(3)})`);
+                g.addColorStop(1, `rgba(${color},${(b.a * 0.1).toFixed(3)})`);
                 b.grdF = g;
                 return g;
             }
