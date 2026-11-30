@@ -155,7 +155,7 @@ function rememberChat() {
 
 const engine = new Engine();
 
-const VERSION = '0.7.3';
+const VERSION = '0.8.0';
 
 const ui = createUI({
     version: VERSION,

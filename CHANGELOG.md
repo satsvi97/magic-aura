@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.0 — fallen tide
+
+- **New scene «Падший прилив» (`seastorm`):** dark green-teal sea storm — layered swells at the
+  bottom, broken foam on the crests, glints on the water, a glowing horizon, green rain and lightning,
+  and three tentacles forever rising out of the corners with a pale teal rim.
+- **New effects:** `sea` (waves, foam, glints) and `tentacles` — both can be used in your own scenes
+  from `scenes.js`. They are path-based, not particle-based: cheaper than rain, so they stay on
+  phones and in Lite.
+- **The front swell goes over the chat:** the nearest wave is drawn on a separate canvas above the text,
+  more transparent, and fades out downwards so both text and the input box stay readable; the two
+  distant swells stay behind the chat. The canvas is only the bottom 42% of the screen, so the extra
+  layer costs about 0.3 ms a frame.
+- Tentacles are smaller (a bit smaller still on phones) and have tiny suckers along the axis.
+- Waves travel the way the wind blows: downwind to the right, in the same direction as the rain —
+  no more swell flowing against the storm. The two right-hand tentacles start further outside the
+  frame and come in diagonally, so no straight canvas cut hangs in the corner.
+- Waves are smoother: 44 points plus midpoint smoothing instead of 26 hard segments.
+- Lite/coarse: no foam, fewer glints, dimmer rims — waves and tentacles stay, the scene keeps its look.
+
 ## 0.7.3 — fire kept where fire belongs
 
 - **Campfire and Fireplace no longer wash out the screen:** the glow is much smaller, moved to the

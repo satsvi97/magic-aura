@@ -42,6 +42,23 @@
     z-index: 2400;
 }
 
+/* передний план: вода заходит на текст, но остаётся под панелями интерфейса.
+   Высота — только нижняя полоса, её считает движок (FRONT_SHARE). */
+#atmos-front {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    z-index: 2400;
+    pointer-events: none;
+    overflow: hidden;
+    transition: opacity 0.5s ease;
+    contain: layout style paint;
+}
+
+#atmos-front.off {
+    opacity: 0 !important;
+}
+
 /* кнопка и быстрый выбор — поверх интерфейса ST */
 #atmos-ui {
     z-index: 3002;

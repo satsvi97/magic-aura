@@ -14,6 +14,8 @@
 const DPR_CAP = 1.5;
 /* Потолок пиксельного буфера: 4K-монитор не должен получать канву на 8 Мпикс. */
 const MAX_PIXELS = 3200000;
+/* Доля высоты экрана для переднего плана (вода поверх чата). */
+const FRONT_SHARE = 0.42;
 
 /**
  * Профили качества. «auto» сам спускается вниз, если кадры дорогие, и поднимается
@@ -213,11 +215,24 @@ export class Engine {
             <div class="atmos-debug"></div>
         `;
 
+        /* Передний план: живёт отдельно от #atmos-fx, потому что z-index ребёнка
+           не может вылезти из stacking context родителя. CSS держит его над
+           чатом, а высота — только нижняя полоса: полный экран там не нужен,
+           и на телефоне это экономит и память, и композитинг. */
+        const front = document.createElement('div');
+        front.id = 'atmos-front';
+        front.setAttribute('aria-hidden', 'true');
+        front.className = 'off';
+        front.innerHTML = '<canvas class="atmos-canvas"></canvas>';
+
         document.body.appendChild(root);
         document.body.appendChild(fx);
+        document.body.appendChild(front);
 
         this.root = root;
         this.fx = fx;
+        this.front = { el: front, canvas: front.querySelector('canvas'), ctx: null, top: 0, h: 0 };
+        this.front.ctx = this.front.canvas.getContext('2d', { alpha: true });
         this.setLayer(this.layer);
 
         /* Два независимых слоя частиц. Переключение сцены строит новую сцену
@@ -303,8 +318,10 @@ export class Engine {
         }
         if (this.root) this.root.remove();
         if (this.fx) this.fx.remove();
+        if (this.front) this.front.el.remove();
         this.root = null;
         this.fx = null;
+        this.front = null;
         this.panes = [];
         this.active = 0;
         this.ctx = null;
@@ -372,6 +389,22 @@ export class Engine {
             pane.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         this.ctx = this.panes[this.active]?.ctx || null;
+
+        /* Передний план — полоса у нижней кромки. Точка отсчёта по y сдвинута на
+           её верх: эффект рисует в координатах всего экрана и не знает, что
+           живёт в обрезанном буфере. */
+        const fc = this.front;
+        if (fc) {
+            const fh = Math.round(h * FRONT_SHARE);
+            const fcw = Math.round(w * dpr);
+            const fch = Math.round(fh * dpr);
+            if (fc.canvas.width !== fcw) fc.canvas.width = fcw;
+            if (fc.canvas.height !== fch) fc.canvas.height = fch;
+            fc.el.style.width = w + 'px';
+            fc.el.style.height = fh + 'px';
+            fc.h = fh;
+            fc.top = h - fh;
+        }
         this._paintDebug();
 
         if (!changed) return;
@@ -410,7 +443,7 @@ export class Engine {
         s.x -= dx;
         s.y -= dy;
         const t = s.x || s.y ? `translate(${s.x}px, ${s.y}px)` : '';
-        for (const el of [this.root, this.fx, document.getElementById('atmos-ui')]) {
+        for (const el of [this.root, this.fx, this.front?.el, document.getElementById('atmos-ui')]) {
             if (el && el.style.transform !== t) el.style.transform = t;
         }
     }
@@ -433,7 +466,7 @@ export class Engine {
     refreshLayout() {
         if (!this.root) return;
         this._shift = { x: 0, y: 0 };
-        for (const el of [this.root, this.fx]) if (el) el.style.transform = '';
+        for (const el of [this.root, this.fx, this.front?.el]) if (el) el.style.transform = '';
         this.w = -1;
         this.h = -1;
         this.resize();
@@ -607,6 +640,8 @@ export class Engine {
     setOff(on) {
         this.root?.classList.toggle('off', !!on);
         this.fx?.classList.toggle('off', !!on);
+        this.front?.el.classList.toggle('off', !!on);
+        if (on) this._clearFront();
     }
 
     applyLook() {
@@ -615,6 +650,7 @@ export class Engine {
         const op = String(clamp(this.look.opacity, 0.05, 1));
         this.root.style.opacity = op;
         if (this.fx) this.fx.style.opacity = op;
+        if (this.front) this.front.el.style.opacity = op;
 
         const shade = clamp(this.look.shade * (g.shade ?? 1) * (this.moodShadeK || 1), 0, 1);
         /* Тонировка, затемнение, виньетка и зерно — один слой: меньше
@@ -816,6 +852,17 @@ export class Engine {
         }
         pane.inst = [];
         if (pane.ctx) pane.ctx.clearRect(0, 0, this.w, this.h);
+        /* передний план принадлежит сцене: с ней вместе он и уходит */
+        this._clearFront();
+    }
+
+    /** Стереть полосу переднего плана (или весь буфер, если полосы нет). */
+    _clearFront() {
+        const fc = this.front;
+        if (!fc || !fc.ctx) return;
+        fc.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        fc.ctx.clearRect(0, 0, fc.canvas.width, fc.canvas.height);
+        this._frontOn = false;
     }
 
     destroyInstances() {
@@ -902,6 +949,44 @@ export class Engine {
                 }
             }
             ctx.globalCompositeOperation = 'source-over';
+        }
+
+        /* Передний план: рисуем только у активного слоя — иначе при кроссфейде
+           поверх чата оказались бы обе сцены. Полосу не чистим, когда в ней
+           нечего рисовать: лишний clearRect на всю ширину каждый кадр ни к чему. */
+        const fc = this.front;
+        const active = this.panes[this.active];
+        let frontAny = false;
+        if (active && fc) {
+            for (const it of active.inst) {
+                if (it.inst.drawFront) {
+                    frontAny = true;
+                    break;
+                }
+            }
+        }
+        if (fc && (frontAny || this._frontOn)) {
+            const ctx = fc.ctx;
+            ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, -fc.top * this.dpr);
+            ctx.clearRect(0, fc.top, this.w, fc.h);
+            if (frontAny) {
+                for (const it of active.inst) {
+                    if (!it.inst.drawFront) continue;
+                    ctx.globalCompositeOperation = it.def.blend || 'source-over';
+                    ctx.globalAlpha = 1;
+                    try {
+                        it.inst.drawFront(ctx, t, step);
+                    } catch (e) {
+                        if (!it._warnedF) {
+                            it._warnedF = true;
+                            console.warn('[Magic Aura] передний план упал:', it.def.id, e);
+                        }
+                    }
+                }
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+            this._frontOn = frontAny;
         }
 
         /* «Только фон»: нарисовали один кадр и остановились до следующей смены сцены. */

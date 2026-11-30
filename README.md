@@ -30,6 +30,7 @@ Requires SillyTavern **1.12+**. No API, no external requests, nothing is written
 |---|---|---|
 | `night` | Night Silence | stars, dust, a moon disc that follows the hour, rare shooting stars |
 | `storm` | Thunderstorm | heavy rain, lightning, low mist |
+| `seastorm` | Fallen Tide | waves at the bottom, tentacles in the corners, green haze |
 | `rainy` | Grey Rain | steady rain, overcast sky |
 | `snow` | Snowfall | snowflakes, cold haze |
 | `fog` | Foggy Morning | mist bands, dust |
@@ -193,4 +194,4 @@ registerEffect({
 - Art and sound (when added): © Selena's Tavern, all rights reserved.
 - Inspired by *Nimbus: Scene Atmosphere* (Tavo). We liked the idea of weather above the chat; the engine, scenes, UI and palette here are written from scratch. No assets are copied.
 
-Made with love by **[Selena's Tavern](https://satsvi97.github.io/selena/)** · [Telegram](https://t.me/+vJVPtuqeHu85ZjU6)
+Made with love by **[Selena's Tavern](https://satsvi97.github.io/selena/)** · [Telegram](https://t.me/selenastavern)

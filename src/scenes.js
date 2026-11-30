@@ -24,12 +24,16 @@ import './effects/pointlight.js';
 import './effects/hearts.js';
 import './effects/glassdrops.js';
 import './effects/leak.js';
+import './effects/sea.js';
+import './effects/tentacles.js';
 
 /* ---------- небо ---------- */
 
 registerSky('night', 'radial-gradient(125% 95% at 68% 6%, #2f2452 0%, #191231 40%, #0a0714 100%)');
 registerSky('moon', 'radial-gradient(circle 118px at 68% 13%, rgba(255,253,244,.92) 0 20%, rgba(255,250,235,.42) 22%, rgba(230,230,250,.09) 58%, transparent 100%)');
 registerSky('storm', 'linear-gradient(180deg, #2a2b40 0%, #171826 46%, #0a0a12 100%)');
+registerSky('abyss', 'linear-gradient(180deg, #02090a 0%, #051618 28%, #08292a 58%, #0a3634 82%, #0b3d39 100%)');
+registerSky('abyss-glow', 'radial-gradient(120% 62% at 50% 100%, rgba(46,168,146,.5) 0%, rgba(22,96,88,.22) 42%, transparent 72%)');
 registerSky('snow', 'linear-gradient(180deg, #2c3552 0%, #1a2134 48%, #0b0e16 100%)');
 registerSky('dawn', 'linear-gradient(180deg, #3b3049 0%, #221b30 42%, #0e0a14 100%)');
 registerSky('warm', 'radial-gradient(88% 62% at 50% 88%, #43251a 0%, #20121a 46%, #0b0710 100%)');
@@ -83,6 +87,23 @@ export const SCENES = [
             { effect: 'lightning' },
         ],
         keywords: ['гроза', 'шторм', 'ливень', 'молния', 'дождь', 'storm', 'thunder', 'rain', 'lightning'],
+    },
+    {
+        id: 'seastorm',
+        name: 'Падший прилив',
+        icon: '🌊',
+        sky: ['abyss', { id: 'abyss-glow', opacity: 0.5 }],
+        grade: { shade: 1.12, tint: 'rgba(8,40,36,.22)' },
+        layers: [
+            { effect: 'mist', params: { color: '92,150,140' }, intensity: 0.6 },
+            { effect: 'rain', params: { wind: 0.5, len: 1.3 }, intensity: 0.85 },
+            { effect: 'lightning', params: { color: '198,255,242', every: [10, 24] } },
+            { effect: 'sea', params: { color: '7,26,26', crest: '150,244,222', level: 0.72 } },
+            { effect: 'pointlight', params: { color: '64,214,186', y: 0.94, size: 1, alpha: 0.16, flicker: 0.35, speed: 0.5 } },
+            { effect: 'embers', params: { color: '120,240,200', size: 0.7 }, intensity: 0.3 },
+            { effect: 'tentacles', params: { rim: '110,226,206' } },
+        ],
+        keywords: ['море', 'морск', 'океан', 'прилив', 'шторм', 'корабл', 'парус', 'бездн', 'пучин', 'кракен', 'sea', 'ocean', 'tide', 'storm', 'ship', 'sail', 'abyss', 'kraken'],
     },
     {
         id: 'rainy',

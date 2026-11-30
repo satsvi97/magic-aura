@@ -32,6 +32,7 @@ Kräver SillyTavern **1.12+**. Inget API, inga externa anrop, inget skrivs i din
 |---|---|---|
 | `night` | Nattlig tystnad | stjärnor, stoft, måndisk med gloria |
 | `storm` | Åskväder | tungt regn, blixtar, låg dimma |
+| `seastorm` | Fallen stormflod | vågor nedtill, tentakler i hörnen, grön dimma |
 | `rainy` | Grått regn | jämnt regn, mulen himmel |
 | `snow` | Snöfall | snöflingor, kall dis |
 | `fog` | Dimrig morgon | dimband, stoft |
@@ -167,4 +168,4 @@ registerEffect({
 - Grafik och ljud (när de kommer): © Selena's Tavern, alla rättigheter förbehållna.
 - Inspirerad av *Nimbus: Scene Atmosphere* (Tavo). Idén med väder ovanför chatten kommer därifrån; motorn, scenerna, gränssnittet och paletten är skrivna från grunden. Inga tillgångar är kopierade.
 
-Gjord med kärlek av **[Selena's Tavern](https://satsvi97.github.io/selena/)** · [Telegram](https://t.me/+vJVPtuqeHu85ZjU6)
+Gjord med kärlek av **[Selena's Tavern](https://satsvi97.github.io/selena/)** · [Telegram](https://t.me/selenastavern)
