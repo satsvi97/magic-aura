@@ -670,3 +670,18 @@ export function unload() {
     document.getElementById('atmos-ui')?.remove();
 }
 
+/* ✦ Selena's Hub — необязательная надстройка: без hub.js всё работает как обычно. */
+(function () {
+    const hook = () => import('./hub.js')
+        .then(() => window.SelenaHub?.register({
+            id: 'magic-aura',
+            name: 'Magic Aura',
+            icon: '✨',
+            description: 'Сцены, небо и частицы вокруг ответа',
+            open: () => { try { window.MagicAura?.open?.(); } catch (e) { /* ignore */ } },
+        }))
+        .catch(() => { /* хаб недоступен */ });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook, { once: true });
+    else hook();
+})();
+
