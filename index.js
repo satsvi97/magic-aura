@@ -678,7 +678,11 @@ export function unload() {
             name: 'Magic Aura',
             icon: '✨',
             description: 'Сцены, небо и частицы вокруг ответа',
-            open: () => { try { window.MagicAura?.open?.(); } catch (e) { /* ignore */ } },
+            open: () => {
+                if (typeof window.MagicAura?.open !== 'function') return false;
+                window.MagicAura.open();
+                return true;
+            },
         }))
         .catch(() => { /* хаб недоступен */ });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook, { once: true });
