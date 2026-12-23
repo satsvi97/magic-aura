@@ -6,6 +6,7 @@
 const SLIDERS = [
     { key: 'density', label: 'Плотность', min: 0.2, max: 2, step: 0.05, fmt: (v) => '×' + v.toFixed(2) },
     { key: 'opacity', label: 'Прозрачность', min: 0.1, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + '%' },
+    { key: 'overlay', label: 'Прозрачность оверлея', min: 0, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + '%' },
     { key: 'speed', label: 'Скорость', min: 0.2, max: 2, step: 0.05, fmt: (v) => '×' + v.toFixed(2) },
     { key: 'size', label: 'Размер частиц', min: 0.5, max: 2, step: 0.05, fmt: (v) => '×' + v.toFixed(2) },
     { key: 'sky', label: 'Фон сцены', min: 0, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + '%' },
@@ -62,6 +63,13 @@ export function createUI(api) {
                         <div class="atmos-seg">
                             <button type="button" data-atmos-layer="behind">только фон</button>
                             <button type="button" data-atmos-layer="above">поверх чата</button>
+                        </div>
+                    </div>
+                    <div class="atmos-modes">
+                        <span class="atmos-modes-label">Оверлей</span>
+                        <div class="atmos-seg">
+                            <button type="button" data-atmos-olayer="above">поверх всего</button>
+                            <button type="button" data-atmos-olayer="behind">под чатом</button>
                         </div>
                     </div>
                     <div class="atmos-sliders">
@@ -129,6 +137,8 @@ export function createUI(api) {
             if (repair) api.repair();
             const layerBtn = e.target.closest('[data-atmos-layer]');
             if (layerBtn) api.patch('layer', layerBtn.dataset.atmosLayer);
+            const olayerBtn = e.target.closest('[data-atmos-olayer]');
+            if (olayerBtn) api.patch('overlayLayer', olayerBtn.dataset.atmosOlayer);
         });
 
         panel.addEventListener('input', (e) => {
@@ -258,6 +268,9 @@ export function createUI(api) {
 
             p.querySelectorAll('[data-atmos-layer]').forEach((b) => {
                 b.classList.toggle('on', (s.layer || 'behind') === b.dataset.atmosLayer);
+            });
+            p.querySelectorAll('[data-atmos-olayer]').forEach((b) => {
+                b.classList.toggle('on', (s.overlayLayer || 'above') === b.dataset.atmosOlayer);
             });
         }
 

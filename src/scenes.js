@@ -26,6 +26,7 @@ import './effects/glassdrops.js';
 import './effects/leak.js';
 import './effects/sea.js';
 import './effects/tentacles.js';
+import './effects/confetti.js';
 
 /* ---------- небо ---------- */
 
@@ -58,6 +59,45 @@ registerSky('memory', 'radial-gradient(120% 100% at 50% 22%, #6b5a3e 0%, #2e2618
 registerSky('horror', 'linear-gradient(180deg, #0a1520 0%, #080c14 45%, #030405 100%)');
 registerSky('candlelight', 'radial-gradient(circle 260px at 50% 74%, rgba(255,210,140,.85) 0 10%, rgba(255,186,110,.3) 34%, rgba(255,170,96,.08) 62%, transparent 82%)');
 
+/* Морозная рамка для сцены «Морозная ночь» — картинка из папки overlays/.
+ * Путь строим от модуля, чтобы работало и при установке в third-party. */
+const FROST_OVERLAY = new URL('../overlays/frost-frame.webp', import.meta.url).href;
+registerSky('frost-frame', `url("${FROST_OVERLAY}") center no-repeat`);
+
+/* Рамка «Падшего прилива»: свой файл для десктопа и свой портретный для
+ * телефона; CSS-переменная переключается по ориентации (style.css). */
+if (typeof document !== 'undefined') {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty(
+        '--atmos-seastorm-desktop',
+        `url("${new URL('../overlays/overlay-seastorm.webp', import.meta.url).href}")`,
+    );
+    rootStyle.setProperty(
+        '--atmos-seastorm-mobile',
+        `url("${new URL('../overlays/overlay-seastorm-mobile.webp', import.meta.url).href}")`,
+    );
+}
+registerSky('overlay-seastorm', 'var(--atmos-seastorm-overlay) center no-repeat');
+
+/* Пак рамок-оверлеев: каждая картинка из overlays/ — отдельный слой сцены
+ * (overlay: true) поверх чата с собственной прозрачностью и blend-режимом. */
+const OVERLAY_FILES = {
+    'overlay-memory': 'overlay-memory.webp',
+    'overlay-deep': 'overlay-deep.webp',
+    'overlay-rain': 'overlay-rain.webp',
+    'overlay-storm': 'overlay-storm.webp',
+    'overlay-autumn': 'overlay-autumn.webp',
+    'overlay-desert-day': 'overlay-desert-day.webp',
+    'overlay-desert-night': 'overlay-desert-night.webp',
+    'overlay-romance': 'overlay-romance.webp',
+    'overlay-sakura': 'overlay-sakura.webp',
+    'overlay-horror': 'overlay-horror.webp',
+    'overlay-portal': 'overlay-portal.webp',
+};
+for (const [id, file] of Object.entries(OVERLAY_FILES)) {
+    registerSky(id, `url("${new URL('../overlays/' + file, import.meta.url).href}") center no-repeat`);
+}
+
 /* ---------- сцены ---------- */
 
 export const SCENES = [
@@ -79,7 +119,7 @@ export const SCENES = [
         id: 'storm',
         name: 'Гроза',
         icon: '⛈',
-        sky: 'storm',
+        sky: ['storm', { id: 'overlay-storm', opacity: 0.55, overlay: true, blend: 'screen' }],
         grade: { shade: 1.2, tint: 'rgba(18,22,44,.2)' },
         layers: [
             { effect: 'rain', params: { wind: 0.38, len: 1.25 } },
@@ -92,7 +132,7 @@ export const SCENES = [
         id: 'seastorm',
         name: 'Падший прилив',
         icon: '🌊',
-        sky: ['abyss', { id: 'abyss-glow', opacity: 0.5 }],
+        sky: ['abyss', { id: 'abyss-glow', opacity: 0.5 }, { id: 'overlay-seastorm', opacity: 0.7, overlay: true, blend: 'screen' }],
         grade: { shade: 1.12, tint: 'rgba(8,40,36,.22)' },
         layers: [
             { effect: 'mist', params: { color: '92,150,140' }, intensity: 0.6 },
@@ -109,7 +149,7 @@ export const SCENES = [
         id: 'rainy',
         name: 'Серый дождь',
         icon: '🌧',
-        sky: 'overcast',
+        sky: ['overcast', { id: 'overlay-rain', opacity: 0.55, overlay: true, blend: 'screen' }],
         grade: { shade: 1.05, tint: 'rgba(30,36,52,.18)' },
         layers: [
             { effect: 'rain', params: { wind: 0.14, len: 0.9 }, intensity: 0.85 },
@@ -195,7 +235,7 @@ export const SCENES = [
         id: 'deep',
         name: 'Глубина',
         icon: '🌊',
-        sky: 'deep',
+        sky: ['deep', { id: 'overlay-deep', opacity: 0.55, overlay: true, blend: 'screen' }],
         grade: { shade: 1.2, tint: 'rgba(0,44,66,.26)' },
         layers: [
             { effect: 'plankton', params: { color: '120,235,210' }, intensity: 0.8 },
@@ -247,7 +287,7 @@ export const SCENES = [
         id: 'desert',
         name: 'Пустыня',
         icon: '🏜',
-        sky: 'desert',
+        sky: ['desert', { id: 'overlay-desert-day', opacity: 0.55, overlay: true, blend: 'screen' }],
         grade: { shade: 0.95, tint: 'rgba(120,74,26,.14)' },
         layers: [
             { effect: 'celestial', params: { body: 'sun', hour: 15, y: 0.28 } },
@@ -262,7 +302,7 @@ export const SCENES = [
         id: 'desert_night',
         name: 'Пустыня ночью',
         icon: '🌵',
-        sky: ['desert-night', { id: 'moon', opacity: 0.4 }],
+        sky: ['desert-night', { id: 'moon', opacity: 0.4 }, { id: 'overlay-desert-night', opacity: 0.6, overlay: true, blend: 'screen' }],
         grade: { shade: 1.05, tint: 'rgba(58,44,84,.16)' },
         layers: [
             { effect: 'celestial', params: { body: 'moon', hour: 23 } },
@@ -279,7 +319,7 @@ export const SCENES = [
         id: 'autumn',
         name: 'Осенний листопад',
         icon: '🍂',
-        sky: 'autumn',
+        sky: ['autumn', { id: 'overlay-autumn', opacity: 0.85, overlay: true, blend: 'normal' }],
         grade: { shade: 1, tint: 'rgba(92,42,16,.16)' },
         layers: [
             { effect: 'branches', params: { color: '10,7,9', alpha: 0.8, depth: 6, scale: 0.7, sides: ['left', 'right'] } },
@@ -308,7 +348,7 @@ export const SCENES = [
         id: 'sakura',
         name: 'Сакура',
         icon: '🌸',
-        sky: 'sakura',
+        sky: ['sakura', { id: 'overlay-sakura', opacity: 0.85, overlay: true, blend: 'normal' }],
         grade: { shade: 1, tint: 'rgba(122,40,82,.14)' },
         layers: [
             { effect: 'branches', params: { color: '20,12,20', alpha: 0.78, depth: 6, scale: 0.68, sides: ['left', 'right'] } },
@@ -322,7 +362,7 @@ export const SCENES = [
         id: 'arcane',
         name: 'Магия',
         icon: '✨',
-        sky: 'arcane',
+        sky: ['arcane', { id: 'overlay-portal', opacity: 0.7, overlay: true, blend: 'screen' }],
         grade: { shade: 1, tint: 'rgba(64,32,116,.18)' },
         layers: [
             { effect: 'trails', params: { count: 20, tail: 34 } },
@@ -422,7 +462,7 @@ export const SCENES = [
         id: 'romance',
         name: 'Романтика',
         icon: '💗',
-        sky: 'romance',
+        sky: ['romance', { id: 'overlay-romance', opacity: 0.6, overlay: true, blend: 'screen' }],
         grade: { shade: 0.88, tint: 'rgba(140,60,86,.14)' },
         layers: [
             { effect: 'bokeh', params: { colors: ['255,196,206', '255,168,186', '255,214,196'], count: 18, size: 1.1 } },
@@ -459,7 +499,7 @@ export const SCENES = [
         id: 'memory',
         name: 'Воспоминания',
         icon: '🕰',
-        sky: 'memory',
+        sky: ['memory', { id: 'overlay-memory', opacity: 0.6, overlay: true, blend: 'screen' }],
         grade: { shade: 0.82, tint: 'rgba(158,124,78,.18)' },
         layers: [
             { effect: 'leak', params: { color: '255,214,160', alpha: 0.1 } },
@@ -477,7 +517,7 @@ export const SCENES = [
         id: 'horror',
         name: 'Хоррор',
         icon: '🕯',
-        sky: 'horror',
+        sky: ['horror', { id: 'overlay-horror', opacity: 0.65, overlay: true, blend: 'normal' }],
         grade: { shade: 1.5, tint: 'rgba(18,34,58,.3)' },
         layers: [
             { effect: 'pulse', params: { color: '180,20,30', alpha: 0.07, rate: 0.09, y: 0.6, size: 1.6 } },
@@ -492,6 +532,39 @@ export const SCENES = [
         keywords: [
             'хоррор', 'ужас', 'страшн', 'кошмар', 'жутк', 'зловещ', 'мрачн',
             'horror', 'nightmare', 'creepy', 'scary', 'dread',
+        ],
+    },
+    {
+        id: 'frost_night',
+        name: 'Морозная ночь',
+        icon: '🧊',
+        sky: ['night', { id: 'frost-frame', opacity: 0.34, overlay: true }],
+        grade: { shade: 1.15, tint: 'rgba(20,28,56,.22)' },
+        layers: [
+            { effect: 'snow', params: { size: 0.8, wind: 0.06 }, intensity: 0.7 },
+            { effect: 'stars', params: { count: 160 } },
+            { effect: 'motes', params: { color: '200,220,255', size: 0.6 }, intensity: 0.5 },
+        ],
+        keywords: [
+            'мороз', 'морозн', 'иней', 'леден', 'холод', 'замерз', 'морозная',
+            'frost', 'freezing', 'icy', 'ice', 'wintry',
+        ],
+    },
+    {
+        id: 'birthday_party',
+        name: 'Праздник',
+        icon: '🎊',
+        sky: 'birthday',
+        grade: { shade: 1.05, tint: 'rgba(120,50,30,.16)' },
+        layers: [
+            { effect: 'confetti', params: { count: 60 } },
+            { effect: 'embers', params: { color: '255,198,128', size: 0.7 }, intensity: 0.9 },
+            { effect: 'shimmer', params: { color: '255,214,150' }, intensity: 0.6 },
+            { effect: 'dustlight', params: { color: '255,214,158', size: 0.9, reach: 240 } },
+        ],
+        keywords: [
+            'праздник', 'конфетти', 'шар', 'баллон', 'салют', 'торт', 'день рождени', 'празднован',
+            'party', 'celebration', 'celebrate', 'confetti', 'balloon', 'festive', 'birthday',
         ],
     },
 ];
@@ -540,4 +613,3 @@ export function findScene(name) {
 }
 
 export const OFF_RE = /^(off|none|clear|stop|выкл|выключ|выключить|стоп|нет|ничего|0|убрать)$/;
-

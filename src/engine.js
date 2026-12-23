@@ -138,6 +138,11 @@ export class Engine {
         this.scene = null;
         this._skyKey = '';
         this._skyLayers = [];
+        /** @type {HTMLElement|null} слой оверлеев поверх чата (рамка и т.п.) */
+        this.overlayEl = null;
+        this.overlayFx = null;
+        this._overlayKey = '';
+        this._overlayLayers = [];
         this._swapTimer = 0;
 
         this.w = 0;
@@ -149,7 +154,7 @@ export class Engine {
         this.paused = true;
         this._lastDraw = 0;
 
-        this.look = { density: 1, opacity: 0.9, speed: 1, size: 1, shade: 0.28, sky: 0.45 };
+        this.look = { density: 1, opacity: 0.9, speed: 1, size: 1, shade: 0.28, sky: 0.45, overlay: 1 };
         this.lite = false;
         /* Профиль качества: auto подбирается по реальной стоимости кадра. */
         this.quality = 'auto';
@@ -159,6 +164,9 @@ export class Engine {
         this._costN = 0;
         this._levelAt = 0;
         this.layer = 'behind';
+        /* Оверлей отдельно от эффектов: 'above' — поверх всего (по умолчанию),
+           'behind' — под чатом (например, чтобы рамка не перекрывала строку ввода). */
+        this.overlayLayer = 'above';
         this.reduced = prefersReducedMotion();
 
         /* Параллакс и интерактив — отдельные выключатели: расширение публичное,
@@ -171,6 +179,7 @@ export class Engine {
             this.coarse = false;
         }
         this.pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+        this._pointerLast = 0;
 
         /* Сутки: час 0–24 из Scene Panel (или из времени суток), затемняем небо. */
         this.dayCycle = true;
@@ -229,11 +238,30 @@ export class Engine {
         document.body.appendChild(fx);
         document.body.appendChild(front);
 
+        /* Оверлей поверх чата: декоративная рамка сцены, не ловит клики.
+           Отдельный fixed-контейнер, потому что дочерний слой не может
+           подняться выше stacking context #atmos-root. */
+        const overlayEl = document.createElement('div');
+        overlayEl.id = 'atmos-overlay';
+        overlayEl.setAttribute('aria-hidden', 'true');
+        overlayEl.className = 'off';
+        document.body.appendChild(overlayEl);
+
         this.root = root;
         this.fx = fx;
+        this.overlayEl = overlayEl;
+        /* Канва «под оверлеем»: эффекты, которым место над чатом, но под
+           картинкой рамки (например, ветки инея). Идёт до слоёв рамки в DOM,
+           поэтому картинка инея рисуется поверх веток. */
+        const overlayCanvas = document.createElement('canvas');
+        overlayCanvas.className = 'atmos-overlay-canvas';
+        overlayCanvas.setAttribute('aria-hidden', 'true');
+        overlayEl.appendChild(overlayCanvas);
+        this.overlayFx = { canvas: overlayCanvas, ctx: overlayCanvas.getContext('2d', { alpha: true }), inst: [] };
         this.front = { el: front, canvas: front.querySelector('canvas'), ctx: null, top: 0, h: 0 };
         this.front.ctx = this.front.canvas.getContext('2d', { alpha: true });
         this.setLayer(this.layer);
+        this.setOverlayLayer(this.overlayLayer);
 
         /* Два независимых слоя частиц. Переключение сцены строит новую сцену
            во втором, а CSS плавно гасит старый и проявляет новый. */
@@ -258,8 +286,13 @@ export class Engine {
         document.addEventListener('visibilitychange', this._onVisibility);
 
         /* Один слушатель на весь параллакс: только запоминаем позицию курсора,
-           пересчёт — в кадре, без лишних чтений раскладки. */
+           пересчёт — в кадре, без лишних чтений раскладки. Дросселим до одного
+           обновления на кадр (~60 Гц), иначе pointermove гоняет лишние вычисления
+           между кадрами. */
         this._onPointer = (e) => {
+            const now = performance.now();
+            if (now - this._pointerLast < 16) return;
+            this._pointerLast = now;
             const p = this.pointer;
             if (!this.parallax || this.lite || this.coarse) {
                 p.tx = 0;
@@ -319,14 +352,19 @@ export class Engine {
         if (this.root) this.root.remove();
         if (this.fx) this.fx.remove();
         if (this.front) this.front.el.remove();
+        if (this.overlayEl) this.overlayEl.remove();
         this.root = null;
         this.fx = null;
         this.front = null;
+        this.overlayEl = null;
+        this.overlayFx = null;
         this.panes = [];
         this.active = 0;
         this.ctx = null;
         this._skyKey = '';
         this._skyLayers = [];
+        this._overlayKey = '';
+        this._overlayLayers = [];
     }
 
     /* ---------- размеры ---------- */
@@ -344,8 +382,14 @@ export class Engine {
            реальную высоту самого слоя (её может поднять CSS min-height:100dvh). */
         const vv = window.visualViewport;
         const de = document.documentElement;
-        let w = Math.round(Math.max(vv?.width || 0, window.innerWidth || 0, de.clientWidth || 0, 360));
-        let h = Math.round(Math.max(vv?.height || 0, window.innerHeight || 0, de.clientHeight || 0, 640));
+        const measuredW = Math.max(vv?.width || 0, window.innerWidth || 0, de.clientWidth || 0);
+        const measuredH = Math.max(vv?.height || 0, window.innerHeight || 0, de.clientHeight || 0);
+        /* 360×640 — только запасной вариант, если все источники вернули 0.
+           Раньше он был жёстким полом и раздувал слои на маленьких экранах
+           (320×568) и в ландшафте телефона (высота 390), из-за чего рамка
+           вылезала за вьюпорт. */
+        let w = Math.round(measuredW > 0 ? measuredW : 360);
+        let h = Math.round(measuredH > 0 ? measuredH : 640);
         const prof = this.profile();
         const want = Math.min(
             window.devicePixelRatio || 1,
@@ -356,7 +400,7 @@ export class Engine {
         const fit = Math.sqrt(prof.pixels / Math.max(1, w * h));
         const dpr = this.lite ? Math.min(1, want) : Math.max(0.7, Math.min(want, fit));
 
-        for (const el of [this.root, this.fx, document.getElementById('atmos-ui')]) {
+        for (const el of [this.root, this.fx, document.getElementById('atmos-ui'), this.overlayEl]) {
             if (!el) continue;
             el.style.width = w + 'px';
             el.style.height = h + 'px';
@@ -366,6 +410,11 @@ export class Engine {
         const rect = this.root.getBoundingClientRect();
         if (rect.height > h) h = Math.round(rect.height);
         if (rect.width > w) w = Math.round(rect.width);
+        /* Размеры вьюпорта для CSS-разворота оверлея на узких экранах */
+        if (this.overlayEl) {
+            this.overlayEl.style.setProperty('--atmos-w', w + 'px');
+            this.overlayEl.style.setProperty('--atmos-h', h + 'px');
+        }
 
         /* Слой мог «съехать» после того, как ST открыл панель: если у body или
            выше появился transform, наш fixed-слой считается от него. Компенсируем. */
@@ -378,7 +427,8 @@ export class Engine {
 
         const cw = Math.round(w * dpr);
         const ch = Math.round(h * dpr);
-        for (const pane of this.panes) {
+        const allPanes = this.overlayFx ? [...this.panes, this.overlayFx] : this.panes;
+        for (const pane of allPanes) {
             const canvas = pane.canvas;
             if (!canvas) continue;
             if (canvas.width !== cw) canvas.width = cw;
@@ -409,7 +459,7 @@ export class Engine {
 
         if (!changed) return;
 
-        for (const pane of this.panes) {
+        for (const pane of allPanes) {
             for (const it of pane.inst) {
                 try {
                     it.inst.resize?.(w, h, dpr);
@@ -443,7 +493,7 @@ export class Engine {
         s.x -= dx;
         s.y -= dy;
         const t = s.x || s.y ? `translate(${s.x}px, ${s.y}px)` : '';
-        for (const el of [this.root, this.fx, this.front?.el, document.getElementById('atmos-ui')]) {
+        for (const el of [this.root, this.fx, this.front?.el, this.overlayEl, document.getElementById('atmos-ui')]) {
             if (el && el.style.transform !== t) el.style.transform = t;
         }
     }
@@ -466,7 +516,7 @@ export class Engine {
     refreshLayout() {
         if (!this.root) return;
         this._shift = { x: 0, y: 0 };
-        for (const el of [this.root, this.fx, this.front?.el]) if (el) el.style.transform = '';
+        for (const el of [this.root, this.fx, this.front?.el, this.overlayEl]) if (el) el.style.transform = '';
         this.w = -1;
         this.h = -1;
         this.resize();
@@ -622,6 +672,12 @@ export class Engine {
         this.fx?.classList.toggle('above', this.layer === 'above');
     }
 
+    /** 'above' — оверлей-рамки поверх всего; 'behind' — под чатом. */
+    setOverlayLayer(mode) {
+        this.overlayLayer = mode === 'behind' ? 'behind' : 'above';
+        this.overlayEl?.classList.toggle('behind', this.overlayLayer === 'behind');
+    }
+
     /** Диагностика: рамка по границам слоя и размеры. */
     setDebug(on) {
         this.debug = !!on;
@@ -641,16 +697,20 @@ export class Engine {
         this.root?.classList.toggle('off', !!on);
         this.fx?.classList.toggle('off', !!on);
         this.front?.el.classList.toggle('off', !!on);
+        this.overlayEl?.classList.toggle('off', !!on);
         if (on) this._clearFront();
     }
 
     applyLook() {
         if (!this.root) return;
         const g = this.scene?.grade || {};
-        const op = String(clamp(this.look.opacity, 0.05, 1));
+        const opBase = clamp(this.look.opacity, 0.05, 1);
+        const op = String(opBase);
         this.root.style.opacity = op;
         if (this.fx) this.fx.style.opacity = op;
         if (this.front) this.front.el.style.opacity = op;
+        /* Отдельная «прозрачность оверлея»: множитель к общей прозрачности */
+        if (this.overlayEl) this.overlayEl.style.opacity = String(opBase * clamp(this.look.overlay ?? 1, 0, 1));
 
         const shade = clamp(this.look.shade * (g.shade ?? 1) * (this.moodShadeK || 1), 0, 1);
         /* Тонировка, затемнение, виньетка и зерно — один слой: меньше
@@ -706,6 +766,7 @@ export class Engine {
         const to = this.panes[1 - this.active];
         this._destroyPane(to);
         this._buildInto(to);
+        this._buildOverlayFx();
         this.active = 1 - this.active;
         this.ctx = this.panes[this.active]?.ctx || null;
 
@@ -724,9 +785,11 @@ export class Engine {
     }
 
     applySky(scene) {
+        this.applyOverlay(scene);
         const sky = this.nodes?.sky;
         if (!sky) return;
-        const layers = scene?.sky ? (Array.isArray(scene.sky) ? scene.sky : [scene.sky]) : [];
+        const layers = (scene?.sky ? (Array.isArray(scene.sky) ? scene.sky : [scene.sky]) : [])
+            .filter((l) => !(l && typeof l === 'object' && l.overlay));
         const skyOn = clamp(this.look.sky ?? 0.45, 0, 1);
         const setOpacity = (el, layer) => {
             const own = layer && typeof layer === 'object' && layer.opacity != null ? layer.opacity : 1;
@@ -757,6 +820,7 @@ export class Engine {
             if (!css) continue;
             const div = document.createElement('div');
             div.className = 'atmos-sky-layer';
+            div.dataset.sky = typeof layer === 'string' ? layer : layer.id || '';
             div.style.background = css;
             div.style.opacity = '0';
             /* необязательная маска: нужна, чтобы лучи света гасли книзу */
@@ -779,6 +843,60 @@ export class Engine {
         }
     }
 
+    /**
+     * Оверлей поверхности чата: слои из scene.sky с пометкой overlay:true.
+     * Рисуются отдельным контейнером #atmos-overlay (над чатом, не ловит клики),
+     * прозрачность своя и не зависит от ползунка «Фон сцены».
+     */
+    applyOverlay(scene) {
+        const host = this.overlayEl;
+        if (!host) return;
+        const all = scene?.sky ? (Array.isArray(scene.sky) ? scene.sky : [scene.sky]) : [];
+        const layers = all.filter((l) => l && typeof l === 'object' && l.overlay);
+        const key = JSON.stringify(
+            layers.map((l) => ({ id: l.id || '', css: l.css || '', opacity: l.opacity ?? 1, mask: l.mask || '', blend: l.blend || 'screen' })),
+        );
+        if (key === this._overlayKey) {
+            host.style.mixBlendMode = layers[0]?.blend || 'screen';
+            layers.forEach((layer, i) => {
+                const node = this._overlayLayers[i];
+                if (node) node.style.opacity = String(layer.opacity ?? 1);
+            });
+            return;
+        }
+        this._overlayKey = key;
+        /* Мягкое наложение (screen) для светящихся рамок, normal — для тёмных
+           (ужас, листья/лепестки): blend на контейнере, чтобы он видел чат под собой. */
+        host.style.mixBlendMode = layers[0]?.blend || 'screen';
+        const hasFx = !!(scene?.overlayFx && scene.overlayFx.length);
+        const old = [...host.children].filter((el) => el.classList?.contains('atmos-overlay-layer'));
+        const fresh = [];
+        for (const layer of layers) {
+            const css = layer.css || skyCss(layer.id);
+            if (!css) continue;
+            const div = document.createElement('div');
+            div.className = 'atmos-sky-layer atmos-overlay-layer';
+            div.dataset.sky = layer.id || '';
+            div.style.background = css;
+            div.style.opacity = '0';
+            if (layer.mask) {
+                div.style.maskImage = layer.mask;
+                div.style.webkitMaskImage = layer.mask;
+            }
+            host.appendChild(div);
+            fresh.push({ div, op: layer.opacity ?? 1 });
+        }
+        this._overlayLayers = fresh.map((f) => f.div);
+        host.classList.toggle('off', layers.length === 0 && !hasFx);
+        const reveal = () => fresh.forEach(({ div, op }) => { div.style.opacity = String(op); });
+        if (this.reduced) reveal();
+        else requestAnimationFrame(reveal);
+        for (const el of old) {
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 900);
+        }
+    }
+
     /** Пересобрать эффекты в текущем (видимом) слое — без растворения. */
     rebuild() {
         if (!this.scene || !this.panes.length) {
@@ -788,12 +906,35 @@ export class Engine {
         const pane = this.panes[this.active];
         this._destroyPane(pane);
         this._buildInto(pane);
+        this._buildOverlayFx();
     }
 
-    _buildInto(pane) {
+    _buildOverlayFx() {
+        const ofx = this.overlayFx;
+        if (!ofx) return;
+        this._destroyOverlayFx();
+        if (!this.scene || !(this.scene.overlayFx?.length)) return;
+        this._buildInto(ofx, this.scene.overlayFx);
+    }
+
+    _destroyOverlayFx() {
+        const ofx = this.overlayFx;
+        if (!ofx) return;
+        for (const it of ofx.inst) {
+            try {
+                it.inst.destroy?.();
+            } catch {
+                /* пусто */
+            }
+        }
+        ofx.inst = [];
+        if (ofx.ctx) ofx.ctx.clearRect(0, 0, this.w, this.h);
+    }
+
+    _buildInto(pane, layers = null) {
         if (!pane || !this.scene) return;
         const reduced = this.reduced;
-        for (const layer of this.scene.layers || []) {
+        for (const layer of layers || this.scene.layers || []) {
             const def = getEffect(layer.effect);
             if (!def) continue;
             /* при reduce-motion оставляем небо и грейд, но убираем движение */
@@ -867,13 +1008,14 @@ export class Engine {
 
     destroyInstances() {
         for (const pane of this.panes) this._destroyPane(pane);
+        this._destroyOverlayFx();
     }
 
     /* ---------- цикл ---------- */
 
     resume() {
         if (!this.root || !this.scene) return;
-        const live = this.panes.reduce((n, p) => n + p.inst.length, 0);
+        const live = this.panes.reduce((n, p) => n + p.inst.length, 0) + (this.overlayFx?.inst.length || 0);
         if (live === 0) return;
         if (!this.paused) return;
         this.paused = false;
@@ -949,6 +1091,30 @@ export class Engine {
                 }
             }
             ctx.globalCompositeOperation = 'source-over';
+        }
+
+        /* Слой «под оверлеем»: рисуется над чатом, но под картинкой рамки. */
+        const ofx = this.overlayFx;
+        if (ofx && ofx.ctx) {
+            const octx = ofx.ctx;
+            octx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+            if (ofx.inst.length) {
+                octx.clearRect(0, 0, this.w, this.h);
+                for (const it of ofx.inst) {
+                    octx.globalCompositeOperation = it.def.blend || 'source-over';
+                    octx.globalAlpha = 1;
+                    try {
+                        it.inst.draw(octx, t, step);
+                    } catch (e) {
+                        if (!it._warnedO) {
+                            it._warnedO = true;
+                            console.warn('[Magic Aura] оверлей-эффект упал в кадре:', it.def.id, e);
+                        }
+                    }
+                }
+                octx.globalCompositeOperation = 'source-over';
+                octx.globalAlpha = 1;
+            }
         }
 
         /* Передний план: рисуем только у активного слоя — иначе при кроссфейде

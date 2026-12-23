@@ -20,6 +20,7 @@ const DEFAULTS = {
     showFab: true,
     fabPos: 'right',
     layer: 'behind',
+    overlayLayer: 'above',
     debug: false,
     syncPanel: true,
     /* Отдельные выключатели для публичного расширения: слабый телефон не должен
@@ -29,7 +30,7 @@ const DEFAULTS = {
     dayCycle: true,
     /* auto — движок сам подбирает профиль по стоимости кадра */
     quality: 'auto',
-    look: { density: 1, opacity: 0.9, speed: 1, size: 1, shade: 0.28, sky: 0.45 },
+    look: { density: 1, opacity: 0.9, speed: 1, size: 1, shade: 0.28, sky: 0.45, overlay: 1 },
 };
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -155,7 +156,7 @@ function rememberChat() {
 
 const engine = new Engine();
 
-const VERSION = '0.8.1';
+const VERSION = '0.9.0';
 
 const ui = createUI({
     version: VERSION,
@@ -201,6 +202,9 @@ function afterChange(key) {
     }
     if (key === 'layer') {
         engine.setLayer(settings.layer);
+    }
+    if (key === 'overlayLayer') {
+        engine.setOverlayLayer(settings.overlayLayer);
     }
     if (key === 'debug') {
         engine.setDebug(settings.debug);
@@ -253,6 +257,7 @@ function applyScene(id, opts = {}) {
 
     engine.mount();
     engine.setLayer(settings.layer);
+    engine.setOverlayLayer(settings.overlayLayer);
     if (settings.enabled && scene) {
         engine.setLook(settings.look);
         engine.setScene(scene);

@@ -1,5 +1,8 @@
-/* Осадки: дождь и снег. Оба эффекта живут в общем canvas движка. */
-import { registerEffect, rnd, clamp, budget, gust, radialSprite } from '../engine.js';
+/* Осадки: дождь и снег. Оба эффекта живут в общем canvas движка.
+ * Частицы переиспользуются через пул (pool.js) вместо постоянного создания —
+ * меньше мусора для GC, стабильнее FPS при ресайте и респауне. */
+import { registerEffect, rnd, clamp, budget, gust, radialSprite } from '../engine.js'
+import { createPool } from '../pool.js';
 
 /* ---------- дождь ---------- */
 registerEffect({
@@ -15,25 +18,35 @@ registerEffect({
         const color = p.color || '186,214,255';
         const wind = p.wind ?? 0.22;
         const lenK = p.len ?? 1;
-        let drops = [];
+        let pool = null;
 
-        function seed() {
-            const n = budget(w, h, 8600, 40, 260, env);
-            drops = Array.from({ length: n }, () => make(true));
+        function reset(d, init) {
+            const v = rnd(760, 1400) * (env.lite ? 0.9 : 1);
+            const o = rnd(0.14, 0.46);
+            d.x = rnd(-0.25, 1.15) * w;
+            d.y = init ? rnd(0, h) : rnd(-h * 0.4, 0);
+            d.v = v;
+            d.l = rnd(10, 38) * lenK;
+            d.o = o;
+            d.b = Math.min(2, Math.floor((o - 0.14) / 0.11));
+            d.w = rnd(0.7, 1.4);
+            d.active = true;
         }
 
         function make(init) {
-            const v = rnd(760, 1400) * (env.lite ? 0.9 : 1);
-            const o = rnd(0.14, 0.46);
-            return {
-                x: rnd(-0.25, 1.15) * w,
-                y: init ? rnd(0, h) : rnd(-h * 0.4, 0),
-                v,
-                l: rnd(10, 38) * lenK,
-                o,
-                b: Math.min(2, Math.floor((o - 0.14) / 0.11)),
-                w: rnd(0.7, 1.4),
-            };
+            const d = {};
+            reset(d, init);
+            return d;
+        }
+
+        function seed() {
+            const n = budget(w, h, 8600, 40, 260, env);
+            if (!pool) {
+                pool = createPool(n, make, reset);
+            } else {
+                pool.resize(n);
+                pool.resetAll(true);
+            }
         }
 
         seed();
@@ -47,16 +60,16 @@ registerEffect({
             draw(ctx, t, dt) {
                 ctx.lineCap = 'round';
                 const kick = 1 + (env.kick ? env.kick() : 0) * 2.4;
-                for (const d of drops) {
+                pool.forEachActive(d => {
                     d.y += d.v * dt;
                     d.x += d.v * wind * kick * dt;
                     if (d.y - d.l > h + 20) {
-                        Object.assign(d, make(false));
-                        continue;
+                        reset(d, false);
+                        return;
                     }
                     if (d.x > w + 40) d.x -= w + 80;
                     if (d.x < -40) d.x += w + 80;
-                }
+                });
 
                 /* три прохода по прозрачности: три stroke вместо сотни */
                 for (let b = 0; b < 3; b++) {
@@ -64,13 +77,13 @@ registerEffect({
                     ctx.lineWidth = 0.7 + b * 0.25;
                     ctx.beginPath();
                     let any = false;
-                    for (const d of drops) {
-                        if (d.b !== b) continue;
+                    pool.forEachActive(d => {
+                        if (d.b !== b) return;
                         const k = d.l / Math.hypot(wind, 1);
                         any = true;
                         ctx.moveTo(d.x, d.y);
                         ctx.lineTo(d.x - wind * k, d.y - k);
-                    }
+                    });
                     if (any) ctx.stroke();
                 }
             },
@@ -92,26 +105,38 @@ registerEffect({
         const color = p.color || '236,240,255';
         const wind = p.wind ?? 0.06;
         const sizeK = p.size ?? 1;
-        let flakes = [];
+        let pool = null;
+
+        function reset(f, init) {
+            const o = rnd(0.25, 0.8);
+            f.x = rnd(-0.1, 1.1) * w;
+            f.y = init ? rnd(0, h) : rnd(-h * 0.3, 0);
+            f.r = rnd(0.8, 2.6) * sizeK;
+            f.v = rnd(24, 78);
+            f.sway = rnd(6, 26);
+            f.ph = rnd(0, Math.PI * 2);
+            f.sp = rnd(0.3, 1.1);
+            f.o = o;
+            f.b = Math.min(2, Math.floor((o - 0.25) / 0.2));
+            f.active = true;
+        }
 
         function make(init) {
-            const o = rnd(0.25, 0.8);
-            return {
-                x: rnd(-0.1, 1.1) * w,
-                y: init ? rnd(0, h) : rnd(-h * 0.3, 0),
-                r: rnd(0.8, 2.6) * sizeK,
-                v: rnd(24, 78),
-                sway: rnd(6, 26),
-                ph: rnd(0, Math.PI * 2),
-                sp: rnd(0.3, 1.1),
-                o,
-                b: Math.min(2, Math.floor((o - 0.25) / 0.2)),
-            };
+            const f = {};
+            reset(f, init);
+            return f;
         }
 
         function seed() {
-            flakes = Array.from({ length: budget(w, h, 11000, 30, 220, env) }, () => make(true));
+            const n = budget(w, h, 11000, 30, 220, env);
+            if (!pool) {
+                pool = createPool(n, make, reset);
+            } else {
+                pool.resize(n);
+                pool.resetAll(true);
+            }
         }
+
         seed();
 
         return {
@@ -123,28 +148,28 @@ registerEffect({
             draw(ctx, t, dt) {
                 ctx.fillStyle = `rgb(${color})`;
                 const g = 1 + gust(t, 3.1) * 1.4 + (env.kick ? env.kick() : 0) * 2.6;
-                for (const f of flakes) {
+                pool.forEachActive(f => {
                     f.y += f.v * dt;
                     f.x += (Math.sin(t * f.sp + f.ph) * f.sway + f.v * wind * g) * dt;
                     if (f.y > h + 6) {
-                        Object.assign(f, make(false));
-                        continue;
+                        reset(f, false);
+                        return;
                     }
                     if (f.x > w + 8) f.x -= w + 16;
                     if (f.x < -8) f.x += w + 16;
-                }
+                });
 
                 /* три группы по прозрачности: три fill вместо сотни */
                 for (let b = 0; b < 3; b++) {
                     ctx.globalAlpha = 0.3 + b * 0.25;
                     ctx.beginPath();
                     let any = false;
-                    for (const f of flakes) {
-                        if (f.b !== b) continue;
+                    pool.forEachActive(f => {
+                        if (f.b !== b) return;
                         any = true;
                         ctx.moveTo(f.x + f.r, f.y);
                         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                    }
+                    });
                     if (any) ctx.fill();
                 }
                 ctx.globalAlpha = 1;
@@ -223,24 +248,35 @@ registerEffect({
         const p = env.params || {};
         const color = p.color || '238,242,255';
         const wind = p.wind ?? 0.18;
-        let list = [];
+        let pool = null;
+
+        function reset(s, init) {
+            s.x = rnd(-0.2, 1.2) * w;
+            s.y = init ? rnd(0, h) : rnd(-h * 0.5, -10);
+            s.r = rnd(1.5, 4.4);
+            s.v = rnd(620, 1180);
+            s.vy = s.v;
+            s.o = rnd(0.35, 0.9);
+            s.bounced = 0;
+            s.active = true;
+        }
 
         function make(init) {
-            return {
-                x: rnd(-0.2, 1.2) * w,
-                y: init ? rnd(0, h) : rnd(-h * 0.5, -10),
-                r: rnd(1.5, 4.4),
-                v: rnd(620, 1180),
-                vy: 0,
-                o: rnd(0.35, 0.9),
-                bounced: 0,
-            };
+            const s = {};
+            reset(s, init);
+            return s;
         }
 
         function seed() {
-            list = Array.from({ length: budget(w, h, 24000, 12, 90, env) }, () => make(true));
-            for (const s of list) s.vy = s.v;
+            const n = budget(w, h, 24000, 12, 90, env);
+            if (!pool) {
+                pool = createPool(n, make, reset);
+            } else {
+                pool.resize(n);
+                pool.resetAll(true);
+            }
         }
+
         seed();
 
         return {
@@ -250,17 +286,17 @@ registerEffect({
                 seed();
             },
             draw(ctx, t, dt) {
-                for (const s of list) {
+                pool.forEachActive(s => {
                     if (s.bounced > 0) {
                         s.bounced -= dt;
                         s.vy += 1900 * dt;
                         s.y += s.vy * dt;
                         s.x += s.v * wind * 0.6 * dt;
                         if (s.bounced <= 0) {
-                            Object.assign(s, make(false));
+                            reset(s, false);
                             s.vy = s.v;
                         }
-                        continue;
+                        return;
                     }
 
                     s.y += s.vy * dt;
@@ -275,7 +311,7 @@ registerEffect({
                         ctx.beginPath();
                         ctx.ellipse(s.x, h - 1, s.r * 3.2, s.r * 0.7, 0, 0, Math.PI * 2);
                         ctx.fill();
-                        continue;
+                        return;
                     }
                     if (s.x < -30) s.x = w + 30;
                     if (s.x > w + 30) s.x = -30;
@@ -293,7 +329,7 @@ registerEffect({
                     ctx.moveTo(s.x, s.y);
                     ctx.lineTo(s.x - s.v * wind * 0.012, s.y - 14);
                     ctx.stroke();
-                }
+                });
             },
         };
     },

@@ -1,5 +1,7 @@
-/* Магические частицы с хвостами и искры-вихрь. */
-import { registerEffect, rnd, clamp } from '../engine.js';
+/* Магические частицы с хвостами и искры-вихрь. Частицы переиспользуются
+ * через пул (pool.js) вместо пересоздания при ресайте. */
+import { registerEffect, rnd, clamp } from '../engine.js'
+import { createPool } from '../pool.js';
 
 /** Мягкое свечение: спрайт создаётся один раз, в кадре — один drawImage. */
 function glow(color) {
@@ -33,44 +35,53 @@ registerEffect({
         const sprites = colors.map((c) => glow(c));
         const tail = Math.round(p.tail ?? 26);
         const wanted = p.count ?? 20;
-        let list = [];
+        let pool = null;
 
-        function make(init) {
+        function reset(s, init) {
             const i = (Math.random() * colors.length) | 0;
             const a = rnd(0, Math.PI * 2);
             const v = rnd(38, 92);
-            return {
-                x: init ? rnd(0, w) : rnd(-40, w + 40),
-                y: init ? rnd(0, h) : rnd(-40, h + 40),
-                ang: a,
-                v,
-                turn: rnd(-0.8, 0.8),
-                wobble: rnd(0.3, 1.1),
-                ph: rnd(0, Math.PI * 2),
-                r: rnd(1.1, 2.3),
-                o: rnd(0.35, 0.95),
-                color: colors[i],
-                sprite: sprites[i],
-                pts: [],
-            };
+            s.x = init ? rnd(0, w) : rnd(-40, w + 40);
+            s.y = init ? rnd(0, h) : rnd(-40, h + 40);
+            s.ang = a;
+            s.v = v;
+            s.turn = rnd(-0.8, 0.8);
+            s.wobble = rnd(0.3, 1.1);
+            s.ph = rnd(0, Math.PI * 2);
+            s.r = rnd(1.1, 2.3);
+            s.o = rnd(0.35, 0.95);
+            s.color = colors[i];
+            s.sprite = sprites[i];
+            s.pts = [{ x: s.x, y: s.y }];
+            s.active = true;
+        }
+
+        function make(init) {
+            const s = {};
+            reset(s, init);
+            return s;
         }
 
         function seed() {
             const n = Math.round(wanted * (env.lite ? 0.5 : 1) * Math.min(1.6, env.density));
-            list = Array.from({ length: Math.max(4, n) }, () => make(true));
+            if (!pool) {
+                pool = createPool(Math.max(4, n), make, reset);
+            } else {
+                pool.resize(Math.max(4, n));
+                pool.resetAll(true);
+            }
         }
+
         seed();
 
         return {
             resize(nw, nh) {
                 w = nw;
                 h = nh;
-                /* пересоздаём частицы: старые точки остались в прежней системе
-                   координат, и хвост нарисовал бы линию через весь экран */
                 seed();
             },
             draw(ctx, t, dt) {
-                for (const s of list) {
+                pool.forEachActive(s => {
                     /* плавный поворот: частица гуляет по экрану, а не летит по прямой */
                     s.ang += s.turn * dt * 0.6 + Math.sin(t * 0.45 + s.ph) * 0.7 * dt;
 
@@ -101,7 +112,7 @@ registerEffect({
                     if (wrapped || jump > 60) {
                         s.pts.length = 0;
                         s.pts.push({ x: s.x, y: s.y });
-                        continue;
+                        return;
                     }
 
                     /* хвост набираем по расстоянию, а не по кадрам: на слабом
@@ -112,7 +123,7 @@ registerEffect({
                         s.pts.unshift({ x: s.x, y: s.y });
                         if (s.pts.length > tail) s.pts.pop();
                     }
-                    if (s.pts.length < 2) continue;
+                    if (s.pts.length < 2) return;
 
                     ctx.lineCap = 'round';
                     for (let i = 1; i < s.pts.length; i++) {
@@ -129,7 +140,7 @@ registerEffect({
                     ctx.globalAlpha = clamp(s.o, 0.1, 1) * (0.75 + 0.25 * Math.sin(t * 1.7 + s.ph));
                     ctx.drawImage(s.sprite, s.x - d / 2, s.y - d / 2, d, d);
                     ctx.globalAlpha = 1;
-                }
+                });
                 ctx.lineCap = 'butt';
             },
         };
@@ -149,29 +160,40 @@ registerEffect({
         const p = env.params || {};
         const colors = Array.isArray(p.colors) && p.colors.length ? p.colors : DEFAULT_COLORS;
         const sprites = colors.map((c) => glow(c));
-        let list = [];
+        let pool = null;
 
-        function make() {
+        function reset(s, init) {
             const i = (Math.random() * colors.length) | 0;
-            return {
-                cx: rnd(0, w),
-                cy: rnd(0, h),
-                vx: rnd(-5, 5),
-                vy: rnd(-4, 3),
-                rad: rnd(16, 80),
-                a: rnd(0, Math.PI * 2),
-                sp: rnd(0.22, 0.85) * (Math.random() < 0.5 ? -1 : 1),
-                r: rnd(1.3, 2.8),
-                o: rnd(0.25, 0.8),
-                sprite: sprites[i],
-                ph: rnd(0, Math.PI * 2),
-            };
+            s.cx = rnd(0, w);
+            s.cy = rnd(0, h);
+            s.vx = rnd(-5, 5);
+            s.vy = rnd(-4, 3);
+            s.rad = rnd(16, 80);
+            s.a = rnd(0, Math.PI * 2);
+            s.sp = rnd(0.22, 0.85) * (Math.random() < 0.5 ? -1 : 1);
+            s.r = rnd(1.3, 2.8);
+            s.o = rnd(0.25, 0.8);
+            s.sprite = sprites[i];
+            s.ph = rnd(0, Math.PI * 2);
+            s.active = true;
+        }
+
+        function make(init) {
+            const s = {};
+            reset(s, init);
+            return s;
         }
 
         function seed() {
             const n = Math.round((p.count ?? 40) * (env.lite ? 0.5 : 1) * Math.min(1.6, env.density));
-            list = Array.from({ length: Math.max(6, n) }, make);
+            if (!pool) {
+                pool = createPool(Math.max(6, n), make, reset);
+            } else {
+                pool.resize(Math.max(6, n));
+                pool.resetAll(true);
+            }
         }
+
         seed();
 
         return {
@@ -181,7 +203,7 @@ registerEffect({
                 seed();
             },
             draw(ctx, t, dt) {
-                for (const s of list) {
+                pool.forEachActive(s => {
                     s.a += s.sp * dt;
                     s.cx += s.vx * dt;
                     s.cy += s.vy * dt;
@@ -196,7 +218,7 @@ registerEffect({
                     const d = s.r * 6;
                     ctx.globalAlpha = a;
                     ctx.drawImage(s.sprite, x - d / 2, y - d / 2, d, d);
-                }
+                });
                 ctx.globalAlpha = 1;
             },
         };

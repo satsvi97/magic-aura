@@ -57,6 +57,38 @@ Requires SillyTavern **1.12+**. No API, no external requests, nothing is written
 | `birthday` | Candles & Cake | candle halo, golden sparks, dust that follows the cursor |
 | `memory` | Memory | faded sepia light, film light leaks, slow dust |
 | `horror` | Horror | cold blue gothic grade, rim-lit branches, crawling fog, ash, crows, tiny red eyes |
+| `frost_night` | Frosty Night | frost overlay frame, light snow, stars |
+| `birthday_party` | Party | slow floating confetti, golden embers, warm shimmer |
+
+### Overlay frames
+
+The pack adds 13 scenes with semi-transparent edge frames (14 WebP files: `overlays/overlay-*.webp`, `overlays/frost-frame.webp`)
+rendered above the chat by `#atmos-overlay` (pointer-events none, `100% 100%`, soft `screen` blend by
+default, `normal` for autumn leaves / sakura petals / horror). Each frame is an entry in the scene's
+`sky` array with `overlay: true`:
+
+| Scene | Frame | opacity / blend |
+|---|---|---|
+| `storm` | lightning | 0.55 / screen |
+| `rainy` | glass rain | 0.55 / screen |
+| `seastorm` | tentacles — desktop 16:9 / phone portrait (separate files) | 0.7 / screen |
+| `deep` | underwater | 0.55 / screen |
+| `desert` / `desert_night` | dunes day / night | 0.55 / 0.6 / screen |
+| `autumn` | autumn leaves | 0.85 / normal |
+| `sakura` | petals | 0.85 / normal |
+| `arcane` | portal swirl | 0.7 / screen |
+| `romance` | bubbles / bokeh | 0.6 / screen |
+| `memory` | sepia vignette | 0.6 / screen |
+| `horror` | dark vignette | 0.65 / normal |
+| `frost_night` | frost | 0.34 / screen |
+
+Source PNGs (2688×1512) live in the main `magic-aura/overlays/` folder; the extension uses the smaller
+WebP copies from `magic-aura-dev/overlays/`.
+
+On narrow / portrait viewports (`max-aspect-ratio: 1/1`, including phones and narrow desktop windows)
+the overlay layer is rotated 90° and swapped to the viewport's height × width, so the 16:9 artwork
+fills the tall screen instead of being squashed horizontally. Landscape and wide windows keep the
+normal orientation.
 
 ![Desert](preview/preview-desert.jpg)
 ![Sakura](preview/preview-sakura.jpg)
@@ -119,6 +151,8 @@ the next weather/place change takes over again.
 |---|---|
 | Density | how many particles |
 | Opacity | the whole layer |
+| Overlay opacity | opacity multiplier for the decorative overlay frames only (0–100%, default 100%) |
+| Overlay layer | where overlay frames live: **above everything** (default) or **under the chat** — separate from the Effects layer switch |
 | Speed | motion speed |
 | Particle size | scale of particles |
 | **Scene background** | how strongly the sky gradient covers the chat — the main readability guard, default 45% |

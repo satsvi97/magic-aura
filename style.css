@@ -751,3 +751,91 @@
     }
 }
 
+/* ---------- оверлей поверх чата (морозная рамка «Морозной ночи») ----------
+   Отдельный fixed-контейнер, а не слой неба: на телефоне чат закрывает весь
+   экран, поэтому рамка должна жить над чатом. pointer-events:none — кликам не
+   мешает; прозрачность задаёт сцена (opacity слоя) поверх общего opacity. */
+#atmos-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2400;
+    transition: opacity 0.5s ease;
+    contain: layout style paint;
+    /* Мягкое наложение: белый иней не «горит», а подсвечивает фон как screen.
+       mix-blend-mode на контейнере — чтобы blending видел чат под собой
+       (у детей внутри отдельного stacking context блендился бы только он). */
+    mix-blend-mode: screen;
+}
+
+#atmos-overlay.off {
+    opacity: 0 !important;
+}
+
+/* Отдельный переключатель слоя оверлея: «под чатом» (как у эффектов «только фон») */
+#atmos-overlay.behind {
+    z-index: 26;
+}
+
+#atmos-overlay .atmos-overlay-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#atmos-overlay .atmos-overlay-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* inline background из движка сбрасывает size в auto — перекрываем !important,
+       иначе рамка 1920×1080 обрезается и пропадает с краёв */
+    background-size: 100% 100% !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-color: transparent !important;
+}
+
+/* Узкое/портретное окно (в т.ч. телефон): 16:9-рамку растягивать на узкий
+   вьюпорт нельзя — она сплющивается. Разворачиваем слой на 90°: его бокс
+   становится «высота × ширина» вьюпорта и уже целиком заполняет экран;
+   рамка вертикальная и перестаёт выглядеть сплющенной. */
+@media (max-aspect-ratio: 1/1) {
+    #atmos-overlay .atmos-overlay-layer {
+        inset: auto;
+        left: 50%;
+        top: 50%;
+        width: var(--atmos-h, 100vh);
+        height: var(--atmos-w, 100vw);
+        transform: translate(-50%, -50%) rotate(90deg);
+        background-size: 100% 100% !important;
+    }
+    /* «Падший прилив»: у этой рамки уже есть готовая портретная версия под
+       телефон — её не разворачиваем, а показываем свой файл во весь экран. */
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-seastorm"] {
+        inset: 0;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        transform: none;
+        background-size: 100% 100% !important;
+    }
+}
+
+/* Оверлей «Падшего прилива»: два варианта под разную ориентацию */
+:root {
+    /* пути к файлам подставляет scenes.js (абсолютные, от import.meta.url);
+       fallback — для нестандартной установки относительно style.css */
+    --atmos-seastorm-overlay: var(--atmos-seastorm-desktop, url("overlays/overlay-seastorm.webp"));
+}
+@media (max-aspect-ratio: 1/1) {
+    :root {
+        --atmos-seastorm-overlay: var(--atmos-seastorm-mobile, url("overlays/overlay-seastorm-mobile.webp"));
+    }
+}
