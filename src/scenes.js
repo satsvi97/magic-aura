@@ -27,6 +27,17 @@ import './effects/leak.js';
 import './effects/sea.js';
 import './effects/tentacles.js';
 import './effects/confetti.js';
+import './effects/fireworks.js';
+import './effects/butterflies.js';
+import './effects/smoke.js';
+import './effects/rune.js';
+import './effects/sparks.js';
+import './effects/duststorm.js';
+import './effects/lanterns.js';
+import './effects/roses.js';
+import './effects/cards.js';
+import './effects/nebula.js';
+import './effects/scanlines.js';
 
 /* ---------- небо ---------- */
 
@@ -58,6 +69,13 @@ registerSky('passion', 'radial-gradient(96% 82% at 50% 88%, #6d1424 0%, #2b0d18 
 registerSky('memory', 'radial-gradient(120% 100% at 50% 22%, #6b5a3e 0%, #2e2618 46%, #0f0c0a 100%)');
 registerSky('horror', 'linear-gradient(180deg, #0a1520 0%, #080c14 45%, #030405 100%)');
 registerSky('candlelight', 'radial-gradient(circle 260px at 50% 74%, rgba(255,210,140,.85) 0 10%, rgba(255,186,110,.3) 34%, rgba(255,170,96,.08) 62%, transparent 82%)');
+registerSky('china', 'radial-gradient(120% 95% at 50% 8%, #3a0c14 0%, #200810 45%, #0b0407 100%)');
+registerSky('space', 'radial-gradient(125% 100% at 50% 24%, #101a3c 0%, #0a0d22 42%, #03040a 100%)');
+registerSky('cyber', 'radial-gradient(130% 100% at 20% 78%, #2a0b3e 0%, #101530 44%, #05030e 100%)');
+registerSky('gothic', 'radial-gradient(112% 92% at 50% 16%, #2c0f26 0%, #150814 46%, #050306 100%)');
+registerSky('alice', 'radial-gradient(122% 96% at 50% 28%, #302350 0%, #1a1430 46%, #08060f 100%)');
+registerSky('kuro', 'radial-gradient(120% 98% at 50% 18%, #1b2440 0%, #101830 44%, #05070e 100%)');
+registerSky('antiq', 'radial-gradient(125% 100% at 50% 8%, #f2e6cd 0%, #cbb896 42%, #6d5c46 78%, #2a231c 100%)');
 
 /* Морозная рамка для сцены «Морозная ночь» — картинка из папки overlays/.
  * Путь строим от модуля, чтобы работало и при установке в third-party. */
@@ -96,6 +114,33 @@ const OVERLAY_FILES = {
 };
 for (const [id, file] of Object.entries(OVERLAY_FILES)) {
     registerSky(id, `url("${new URL('../overlays/' + file, import.meta.url).href}") center no-repeat`);
+}
+
+/* Тематические рамки: у каждой две картинки — для широкого экрана и для
+ * телефона. Какую взять, решает CSS по ориентации (style.css), поэтому
+ * портретная версия не разворачивается на 90°. */
+const ORIENT_OVERLAYS = {
+    china: ['overlay-china-pc.png', 'overlay-china-phone.png'],
+    space: ['overlay-space-pc.png', 'overlay-space-phone.png'],
+    cyber: ['overlay-cyber-pc.png', 'overlay-cyber-phone.png'],
+    gothic: ['overlay-gothic-pc.png', 'overlay-gothic-phone.png'],
+    alice: ['overlay-alice-pc.png', 'overlay-alice-phone.png'],
+    kuro: ['overlay-kuro-pc.png', 'overlay-kuro-phone.png'],
+    antiq: ['overlay-antiq-pc.png', 'overlay-antiq-phone.png'],
+};
+for (const [id, [pc, phone]] of Object.entries(ORIENT_OVERLAYS)) {
+    if (typeof document !== 'undefined') {
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty(
+            `--atmos-ov-${id}-desktop`,
+            `url("${new URL('../overlays/' + pc, import.meta.url).href}")`,
+        );
+        rootStyle.setProperty(
+            `--atmos-ov-${id}-mobile`,
+            `url("${new URL('../overlays/' + phone, import.meta.url).href}")`,
+        );
+    }
+    registerSky(`overlay-${id}`, `var(--atmos-ov-${id}) center no-repeat`);
 }
 
 /* ---------- сцены ---------- */
@@ -565,6 +610,134 @@ export const SCENES = [
         keywords: [
             'праздник', 'конфетти', 'шар', 'баллон', 'салют', 'торт', 'день рождени', 'празднован',
             'party', 'celebration', 'celebrate', 'confetti', 'balloon', 'festive', 'birthday',
+        ],
+    },
+    {
+        id: 'china',
+        name: 'Красные фонарики',
+        icon: '🏮',
+        sky: ['china', { id: 'overlay-china', opacity: 0.95, overlay: true, blend: 'screen' }],
+        grade: { shade: 1.12, tint: 'rgba(120,18,26,.18)' },
+        layers: [
+            { effect: 'lanterns', params: { count: 9, color: '220,58,48' } },
+            { effect: 'pointlight', params: { color: '255,120,80', y: 0.96, size: 0.9, alpha: 0.16, flicker: 0.3, speed: 0.7 } },
+            { effect: 'embers', params: { color: '255,158,96', size: 0.65 }, intensity: 0.5 },
+            { effect: 'motes', params: { color: '255,186,130', size: 0.6 }, intensity: 0.5 },
+            { effect: 'mist', params: { color: '150,60,60' }, intensity: 0.3 },
+        ],
+        keywords: [
+            'фонар', 'китай', 'китайск', 'лунный новый год', 'лунный нов', 'чуньцзе', 'красн',
+            'lantern', 'chinese', 'china', 'lunar new year', 'spring festival',
+        ],
+    },
+    {
+        id: 'space',
+        name: 'Космос',
+        icon: '🌌',
+        sky: ['space', { id: 'overlay-space', opacity: 0.9, overlay: true, blend: 'screen' }],
+        grade: { shade: 1.05, tint: 'rgba(14,24,64,.18)' },
+        layers: [
+            { effect: 'nebula', params: { count: 7, alpha: 0.3 } },
+            { effect: 'stars', params: { count: 260 } },
+            { effect: 'meteors', params: { every: [2.5, 7] } },
+            { effect: 'motes', params: { color: '186,208,255', size: 0.6 }, intensity: 0.5 },
+            { effect: 'celestial', params: { body: 'moon', hour: 1, soft: true, alpha: 0.4 }, intensity: 0.6 },
+        ],
+        keywords: [
+            'космос', 'космическ', 'космонавт', 'галактик', 'туманност', 'планет', 'орбит', 'невесомост',
+            'space', 'cosmos', 'galaxy', 'nebula', 'planet', 'orbit', 'interstellar', 'starship',
+        ],
+    },
+    {
+        id: 'cyber',
+        name: 'Киберпанк',
+        icon: '🌆',
+        sky: ['cyber', { id: 'overlay-cyber', opacity: 0.9, overlay: true, blend: 'screen' }],
+        grade: { shade: 1.1, tint: 'rgba(40,20,90,.2)' },
+        layers: [
+            { effect: 'scanlines', params: { color: '120,236,255' } },
+            { effect: 'rain', params: { color: '190,170,255', wind: 0.24, len: 1.1 }, intensity: 0.8 },
+            { effect: 'sparks', params: { color: '130,240,255', rate: 0.8, size: 0.85 }, intensity: 0.7 },
+            { effect: 'motes', params: { color: '255,140,220', size: 0.55 }, intensity: 0.5 },
+            { effect: 'bokeh', params: { colors: ['120,240,255', '255,120,220', '170,140,255'], count: 12, size: 1.1 }, intensity: 0.7 },
+        ],
+        keywords: [
+            'киберпанк', 'кибер', 'хакер', 'неоновый город', 'неон', 'мегаполис', 'андроид', 'имплант',
+            'cyberpunk', 'cyber', 'hacker', 'neon city', 'android', 'cyborg',
+        ],
+    },
+    {
+        id: 'gothic',
+        name: 'Готика',
+        icon: '🥀',
+        sky: ['gothic', { id: 'overlay-gothic', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.3, tint: 'rgba(92,12,40,.2)' },
+        layers: [
+            { effect: 'roses', params: { count: 24, colors: ['196,26,48', '150,16,38', '226,60,76'] } },
+            { effect: 'pulse', params: { color: '180,18,44', alpha: 0.07, rate: 0.1, y: 0.6, size: 1.5 } },
+            { effect: 'crows', params: { alpha: 0.5, y: 0.18 } },
+            { effect: 'mist', params: { color: '120,90,120' }, intensity: 0.6 },
+            { effect: 'pointlight', params: { color: '255,120,140', x: 0.5, y: 0.1, size: 1.4, alpha: 0.14, flicker: 0.2, speed: 0.5 } },
+        ],
+        keywords: [
+            'готик', 'готика', 'вампир', 'кров', 'роза', 'розы', 'замок', 'склеп', 'гроб', 'бал',
+            'gothic', 'goth', 'vampire', 'vampir', 'blood', 'rose', 'castle', 'crypt',
+        ],
+    },
+    {
+        id: 'alice',
+        name: 'Алиса',
+        icon: '🃏',
+        sky: ['alice', { id: 'overlay-alice', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.1, tint: 'rgba(70,48,130,.18)' },
+        layers: [
+            { effect: 'cards', params: { count: 14 } },
+            { effect: 'butterflies', params: { count: 4, size: 0.9, speed: 0.9 } },
+            { effect: 'bokeh', params: { colors: ['186,156,255', '255,168,214', '150,180,255'], count: 14, size: 1.05 }, intensity: 0.8 },
+            { effect: 'motes', params: { color: '214,196,255', size: 0.6 }, intensity: 0.5 },
+            { effect: 'mist', params: { color: '150,130,200' }, intensity: 0.35 },
+        ],
+        keywords: [
+            'алиса', 'страна чудес', 'кролик', 'шляпник', 'чешир', 'карт', 'безумн', 'чаепит',
+            'alice', 'wonderland', 'rabbit', 'hatter', 'cheshire', 'card', 'mad tea',
+        ],
+    },
+    {
+        id: 'kuro',
+        name: 'Тёмный дворецкий',
+        icon: '🕯',
+        sky: ['kuro', { id: 'overlay-kuro', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.12, tint: 'rgba(26,38,78,.16)' },
+        layers: [
+            { effect: 'roses', params: { count: 16, colors: ['96,52,120', '68,40,96', '128,64,132'], blooms: 0.3 } },
+            { effect: 'pointlight', params: { color: '255,196,132', x: 0.12, y: 0.94, size: 0.3, alpha: 0.3, flicker: 0.4, speed: 1 } },
+            { effect: 'pointlight', params: { color: '255,196,132', x: 0.88, y: 0.94, size: 0.3, alpha: 0.3, flicker: 0.4, speed: 1.1 } },
+            { effect: 'crows', params: { alpha: 0.45, y: 0.2 } },
+            { effect: 'mist', params: { color: '120,140,190' }, intensity: 0.55 },
+            { effect: 'motes', params: { color: '196,210,255', size: 0.6 }, intensity: 0.5 },
+            { effect: 'embers', params: { color: '255,206,150', size: 0.5 }, intensity: 0.4 },
+        ],
+        keywords: [
+            'тёмный дворецк', 'темный дворецк', 'дворецк', 'себастьян', 'викториан', 'особняк', 'фантомхайв',
+            'kuroshitsuji', 'black butler', 'sebastian', 'victorian', 'manor',
+        ],
+    },
+    {
+        id: 'antiq',
+        name: 'Античность',
+        icon: '🏛',
+        sky: ['antiq', { id: 'overlay-antiq', opacity: 0.9, overlay: true, blend: 'normal' }],
+        grade: { shade: 0.35, tint: 'rgba(240,214,160,.14)' },
+        layers: [
+            { effect: 'rays', params: { color: '255,236,190', count: 6, strength: 1.1 } },
+            { effect: 'dustlight', params: { color: '255,238,200', size: 0.9, reach: 240 } },
+            { effect: 'motes', params: { color: '255,238,196', size: 0.7 }, intensity: 0.9 },
+            { effect: 'shimmer', params: { color: '255,226,176' }, intensity: 0.8 },
+            { effect: 'stars', params: { count: 90, color: '255,244,214' }, intensity: 0.55 },
+        ],
+        keywords: [
+            'античн', 'античность', 'олимп', 'богин', 'божеств', 'грец', 'греческ', 'рим', 'мрамор', 'нимф',
+            'antiq', 'antiquity', 'olympus', 'greek', 'roman', 'marble', 'divine', 'goddess',
         ],
     },
 ];

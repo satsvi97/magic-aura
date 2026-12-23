@@ -15,3 +15,8 @@ desktop.ini
 # node (если когда-нибудь появится сборка)
 node_modules/
 package-lock.json
+
+# исходники рамок-оверлеев (большие PNG) — лежат локально, в репозиторий идут
+# только сжатые overlay-*-pc.png / overlay-*-phone.png
+overlays/*_pc.png
+overlays/*_phone.png

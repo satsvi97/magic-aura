@@ -16,19 +16,61 @@ const SLIDERS = [
 /**
  * @param {{scenes: object[], getSettings: Function, setScene: Function, patch: Function}} api
  */
+const esc = (v) =>
+    String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
 export function createUI(api) {
     const nodes = { panel: null, chips: [], fab: null, pop: null, popChips: [] };
+    let listSig = '';
 
-    function scenesHtml(scope) {
+    function scenesHtml(scope, mode = 'builtin') {
         const s = api.getSettings();
-        const items = api.scenes
-            .map(
-                (sc) =>
-                    `<button type="button" class="atmos-chip${s.scene === sc.id && s.enabled ? ' on' : ''}" data-atmos-scene="${sc.id}" title="${sc.name}">` +
-                    `<span class="atmos-chip-ico">${sc.icon}</span><span class="atmos-chip-name">${sc.name}</span></button>`,
-            )
+        const list = (api.scenes || []).filter((sc) => (mode === 'all' ? true : mode === 'custom' ? sc.custom : !sc.custom));
+        const items = list
+            .map((sc) => {
+                const chip =
+                    `<button type="button" class="atmos-chip${sc.custom ? ' custom' : ''}${s.scene === sc.id && s.enabled ? ' on' : ''}" data-atmos-scene="${esc(sc.id)}" title="${esc(sc.name)}">` +
+                    `<span class="atmos-chip-ico">${esc(sc.icon)}</span><span class="atmos-chip-name">${esc(sc.name)}</span></button>`;
+                if (scope === 'pop' && sc.custom) {
+                    return (
+                        `<div class="atmos-chip-wrap">${chip}` +
+                        `<button type="button" class="atmos-chip-pencil" data-atmos-edit="${esc(sc.id)}" title="Редактировать «${esc(sc.name)}»">✎</button></div>`
+                    );
+                }
+                return chip;
+            })
             .join('');
         return `<div class="atmos-grid" data-atmos-scope="${scope}">${items}</div>`;
+    }
+
+    function customListHtml() {
+        const s = api.getSettings();
+        const list = (api.scenes || []).filter((sc) => sc.custom);
+        if (!list.length) {
+            return `<div class="atmos-custom-empty">Пока пусто — выбери небо, цвет и слои, и сохрани как свою сцену.</div>`;
+        }
+        return list
+            .map(
+                (sc) =>
+                    `<div class="atmos-custom-row${s.scene === sc.id && s.enabled ? ' on' : ''}" data-atmos-cid="${esc(sc.id)}">` +
+                    `<button type="button" class="atmos-custom-pick" data-atmos-pick="${esc(sc.id)}" title="${esc(sc.name)}">` +
+                    `<span class="atmos-chip-ico">${esc(sc.icon)}</span><span class="atmos-custom-name">${esc(sc.name)}</span></button>` +
+                    `<button type="button" class="atmos-mini-btn" data-atmos-edit="${esc(sc.id)}" title="Редактировать">✎</button>` +
+                    `<button type="button" class="atmos-mini-btn" data-atmos-export="${esc(sc.id)}" title="Скопировать JSON">⤓</button>` +
+                    `<button type="button" class="atmos-mini-btn atmos-mini-del" data-atmos-del="${esc(sc.id)}" title="Удалить">✕</button>` +
+                    `</div>`,
+            )
+            .join('');
+    }
+
+    function scenesSignature() {
+        return (api.scenes || [])
+            .map((sc) => `${sc.id}|${sc.name}|${sc.icon || ''}|${sc.custom ? 'c' : 'b'}`)
+            .join(';');
     }
 
     /* ---------- панель настроек ---------- */
@@ -57,7 +99,26 @@ export function createUI(api) {
                         </span>
                     </label>
                     <div class="atmos-sub">Сцена, частицы и цвет. Слой можно держать под чатом — или пустить частицы поверх текста.</div>
-                    <div class="atmos-scenes">${scenesHtml('panel')}</div>
+                    <div class="atmos-custom">
+                        <div class="atmos-custom-head">
+                            <span class="atmos-modes-label">Мои сцены</span>
+                            <div class="atmos-custom-actions">
+                                <button type="button" class="atmos-btn atmos-btn-accent" data-atmos="maker-new">＋ Собрать сцену</button>
+                                <button type="button" class="atmos-btn" data-atmos="maker-from" title="Скопировать текущую сцену в мейкер">⧉ из текущей</button>
+                                <button type="button" class="atmos-btn" data-atmos="maker-import" title="Вставить JSON сцены">⤒ импорт</button>
+                            </div>
+                        </div>
+                        <div class="atmos-custom-list" data-atmos-custom-list></div>
+                        <div class="atmos-import" data-atmos-import hidden>
+                            <textarea rows="3" spellcheck="false" placeholder="Вставь сюда JSON сцены (или массив сцен)…"></textarea>
+                            <div class="atmos-import-foot">
+                                <span class="atmos-import-note" data-atmos-import-note></span>
+                                <button type="button" class="atmos-btn" data-atmos="maker-import-cancel">Отмена</button>
+                                <button type="button" class="atmos-btn atmos-btn-accent" data-atmos="maker-import-go">Загрузить</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="atmos-scenes" data-atmos-grid="panel">${scenesHtml('panel')}</div>
                     <div class="atmos-modes">
                         <span class="atmos-modes-label">Эффекты</span>
                         <div class="atmos-seg">
@@ -131,6 +192,78 @@ export function createUI(api) {
                 api.setScene(s.scene === id && s.enabled ? null : id);
                 return;
             }
+            const impBtn = e.target.closest('[data-atmos="maker-import"]');
+            if (impBtn) {
+                const box = panel.querySelector('[data-atmos-import]');
+                if (!box) return;
+                box.hidden = !box.hidden;
+                if (!box.hidden) box.querySelector('textarea')?.focus();
+                return;
+            }
+            const impCancel = e.target.closest('[data-atmos="maker-import-cancel"]');
+            if (impCancel) {
+                const box = panel.querySelector('[data-atmos-import]');
+                if (box) box.hidden = true;
+                return;
+            }
+            const impGo = e.target.closest('[data-atmos="maker-import-go"]');
+            if (impGo) {
+                const box = panel.querySelector('[data-atmos-import]');
+                const ta = box?.querySelector('textarea');
+                const note = box?.querySelector('[data-atmos-import-note]');
+                let data = null;
+                try {
+                    data = JSON.parse(ta?.value || '');
+                } catch {
+                    data = null;
+                }
+                if (!data) {
+                    if (note) note.textContent = 'Не JSON — проверь скобки и кавычки';
+                    return;
+                }
+                const n = api.importScenes ? api.importScenes(data) : 0;
+                if (n) {
+                    if (box) box.hidden = true;
+                    if (ta) ta.value = '';
+                    if (note) note.textContent = '';
+                } else if (note) {
+                    note.textContent = 'Не похоже на сцену Magic Aura';
+                }
+                return;
+            }
+            const pick = e.target.closest('[data-atmos-pick]');
+            if (pick) {
+                api.setScene(pick.dataset.atmosPick);
+                return;
+            }
+            const edit = e.target.closest('[data-atmos-edit]');
+            if (edit) {
+                api.openMaker({ edit: edit.dataset.atmosEdit });
+                return;
+            }
+            const exp = e.target.closest('[data-atmos-export]');
+            if (exp) {
+                api.exportScene?.(exp.dataset.atmosExport);
+                return;
+            }
+            const del = e.target.closest('[data-atmos-del]');
+            if (del) {
+                const id = del.dataset.atmosDel;
+                const sc = (api.scenes || []).find((x) => x.id === id);
+                if (window.confirm(`Удалить свою сцену «${sc?.name || id}»?`)) api.deleteScene?.(id);
+                return;
+            }
+            const makerNew = e.target.closest('[data-atmos="maker-new"]');
+            if (makerNew) {
+                api.openMaker?.({});
+                return;
+            }
+            const makerFrom = e.target.closest('[data-atmos="maker-from"]');
+            if (makerFrom) {
+                const s = api.getSettings();
+                api.openMaker?.(s.scene ? { from: s.scene } : {});
+                return;
+            }
             const btn = e.target.closest('[data-atmos="reset"]');
             if (btn) api.reset();
             const repair = e.target.closest('[data-atmos="repair"]');
@@ -199,9 +332,16 @@ export function createUI(api) {
         pop.innerHTML = `
             <div class="atmos-pop-head">
                 <span>✦ MAGIC AURA ✦</span>
-                <button type="button" class="atmos-pop-off" data-atmos="off" title="Выключить">✕</button>
+                <span class="atmos-pop-tools">
+                    <button type="button" class="atmos-pop-off" data-atmos="maker-new" title="Собрать свою сцену">＋</button>
+                    <button type="button" class="atmos-pop-off" data-atmos="off" title="Выключить">✕</button>
+                </span>
             </div>
-            <div class="atmos-pop-body">${scenesHtml('pop')}</div>
+            <div class="atmos-pop-body" data-atmos-grid="pop">${scenesHtml('pop', 'all')}</div>
+            <div class="atmos-pop-foot">
+                <button type="button" class="atmos-pop-btn" data-atmos="maker-new">＋ Новая сцена</button>
+                <button type="button" class="atmos-pop-btn" data-atmos="maker-current" title="Редактировать текущую сцену">✎ Редактировать</button>
+            </div>
         `;
         box.appendChild(pop);
         nodes.pop = pop;
@@ -211,6 +351,26 @@ export function createUI(api) {
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
                 api.setScene(chip.dataset.atmosScene);
+                return;
+            }
+            const edit = e.target.closest('[data-atmos-edit]');
+            if (edit) {
+                togglePop(false);
+                api.openMaker?.({ edit: edit.dataset.atmosEdit });
+                return;
+            }
+            if (e.target.closest('[data-atmos="maker-new"]')) {
+                togglePop(false);
+                api.openMaker?.({});
+                return;
+            }
+            if (e.target.closest('[data-atmos="maker-current"]')) {
+                const s = api.getSettings();
+                const cur = (api.scenes || []).find((x) => x.id === s.scene);
+                togglePop(false);
+                if (cur?.custom) api.openMaker?.({ edit: cur.id });
+                else if (cur) api.openMaker?.({ from: cur.id });
+                else api.openMaker?.({});
                 return;
             }
             if (e.target.closest('[data-atmos="off"]')) api.setScene(null);
@@ -237,6 +397,18 @@ export function createUI(api) {
     function refresh() {
         const s = api.getSettings();
 
+        /* список сцен изменился (сохранили/удалили/импортировали свою) — перерисовываем сетки */
+        const sig = scenesSignature();
+        if (sig !== listSig) {
+            listSig = sig;
+            const pg = nodes.panel?.querySelector('[data-atmos-grid="panel"]');
+            if (pg) pg.innerHTML = scenesHtml('panel');
+            const popg = nodes.pop?.querySelector('[data-atmos-grid="pop"]');
+            if (popg) popg.innerHTML = scenesHtml('pop', 'all');
+            const cl = nodes.panel?.querySelector('[data-atmos-custom-list]');
+            if (cl) cl.innerHTML = customListHtml();
+        }
+
         if (nodes.panel) {
             const p = nodes.panel;
             p.classList.toggle('off', !s.enabled);
@@ -245,6 +417,9 @@ export function createUI(api) {
 
             p.querySelectorAll('[data-atmos-scene]').forEach((chip) => {
                 chip.classList.toggle('on', s.enabled && s.scene === chip.dataset.atmosScene);
+            });
+            p.querySelectorAll('.atmos-custom-row').forEach((row) => {
+                row.classList.toggle('on', s.enabled && s.scene === row.dataset.atmosCid);
             });
 
             for (const sl of SLIDERS) {
@@ -284,8 +459,30 @@ export function createUI(api) {
             nodes.pop.querySelectorAll('[data-atmos-scene]').forEach((chip) => {
                 chip.classList.toggle('on', s.enabled && s.scene === chip.dataset.atmosScene);
             });
+            const cur = (api.scenes || []).find((x) => x.id === s.scene);
+            const curBtn = nodes.pop.querySelector('[data-atmos="maker-current"]');
+            if (curBtn) {
+                if (cur?.custom) {
+                    curBtn.disabled = false;
+                    curBtn.textContent = '✎ Редактировать';
+                    curBtn.title = `Редактировать «${cur.name}»`;
+                } else if (cur) {
+                    curBtn.disabled = false;
+                    curBtn.textContent = '⧉ Из текущей';
+                    curBtn.title = `Взять «${cur.name}» за основу`;
+                } else {
+                    curBtn.disabled = true;
+                    curBtn.textContent = '✎ Редактировать';
+                    curBtn.title = 'Сначала выбери сцену';
+                }
+            }
         }
     }
 
-    return { mountPanel, mountFab, refresh, togglePop };
+    function refreshScenes() {
+        listSig = '';
+        refresh();
+    }
+
+    return { mountPanel, mountFab, refresh, refreshScenes, togglePop };
 }

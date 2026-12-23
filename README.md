@@ -224,8 +224,9 @@ registerEffect({
 
 ## Credits & licence
 
-- Code: **MIT** — see [LICENSE](LICENSE).
-- Art and sound (when added): © Selena's Tavern, all rights reserved.
+- Code, art and sound: **CC BY-NC-ND 4.0** — Creative Commons Attribution-NonCommercial-NoDerivatives, see [LICENSE](LICENSE).
+  Free to use and share unmodified with attribution (© Selena's Tavern); selling and publishing modified versions are not allowed.
+  The author may grant individual permission — contact via [Telegram](https://t.me/selenastavern).
 - Inspired by *Nimbus: Scene Atmosphere* (Tavo). We liked the idea of weather above the chat; the engine, scenes, UI and palette here are written from scratch. No assets are copied.
 
 Made with love by **[Selena's Tavern](https://satsvi97.github.io/selena/)** · [Telegram](https://t.me/selenastavern)

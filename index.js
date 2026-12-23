@@ -7,6 +7,7 @@
 import { Engine } from './src/engine.js';
 import { SCENES, SCENE_BY_ID, findScene, matchScene, OFF_RE } from './src/scenes.js';
 import { createUI } from './src/ui.js';
+import { createMaker, sanitizeCustomScene } from './src/maker.js';
 import { readPanelState, deriveAtmosphere, panelKey, auraHint } from './src/scenepanel.js';
 
 const STORE = 'atmos';
@@ -30,6 +31,8 @@ const DEFAULTS = {
     dayCycle: true,
     /* auto — движок сам подбирает профиль по стоимости кадра */
     quality: 'auto',
+    /* свои сцены, собранные в мейкере: [{ id, name, icon, sky, grade, layers, keywords }] */
+    customScenes: [],
     look: { density: 1, opacity: 0.9, speed: 1, size: 1, shade: 0.28, sky: 0.45, overlay: 1 },
 };
 
@@ -156,13 +159,142 @@ function rememberChat() {
 
 const engine = new Engine();
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
+
+/* ---------- свои сцены (мейкер) ---------- */
+
+/** Добавить/заменить свою сцену в общем списке — Scene Panel, /aura и поиск по словам
+    работают с ней так же, как с готовыми. */
+function registerCustom(scene) {
+    const i = SCENES.findIndex((s) => s.id === scene.id);
+    if (i >= 0) SCENES[i] = scene;
+    else SCENES.push(scene);
+    SCENE_BY_ID.set(scene.id, scene);
+}
+
+function unregisterCustom(id) {
+    const i = SCENES.findIndex((s) => s.id === id);
+    if (i >= 0) SCENES.splice(i, 1);
+    SCENE_BY_ID.delete(id);
+}
+
+function newCustomId() {
+    let id;
+    do {
+        id = 'custom_' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    } while (SCENE_BY_ID.has(id));
+    return id;
+}
+
+function loadCustomScenes() {
+    const raw = Array.isArray(settings.customScenes) ? settings.customScenes : [];
+    const clean = [];
+    for (const item of raw) {
+        const sc = sanitizeCustomScene(item);
+        if (!sc) continue;
+        if (SCENE_BY_ID.has(sc.id) || clean.some((c) => c.id === sc.id)) sc.id = newCustomId();
+        clean.push(sc);
+        registerCustom(sc);
+    }
+    settings.customScenes = clean;
+}
+
+/** Живой предпросмотр черновика из мейкера: сцена рисуется под отдельным id,
+    настройки и сохранённый выбор при этом не меняются. */
+function previewScene(scene) {
+    if (!scene) return;
+    engine.mount();
+    engine.setLayer(settings.layer);
+    engine.setOverlayLayer(settings.overlayLayer);
+    engine.setOff(false);
+    engine.setLook(settings.look);
+    engine.setScene({ ...scene, id: 'custom_preview' });
+}
+
+function saveCustomScene(scene, opts = {}) {
+    const editing = !!opts.editing && scene?.id && SCENE_BY_ID.get(scene.id)?.custom;
+    const id = editing ? scene.id : newCustomId();
+    const clean = sanitizeCustomScene({ ...scene, id });
+    if (!clean) {
+        toast('Не получилось сохранить сцену');
+        return false;
+    }
+    clean.id = id;
+    registerCustom(clean);
+    const list = Array.isArray(settings.customScenes) ? settings.customScenes.filter((s) => s.id !== id) : [];
+    list.push(clean);
+    settings.customScenes = list;
+    persist();
+    settings.enabled = true;
+    applyScene(id, { user: true });
+    ui.refreshScenes();
+    toast(`Сцена сохранена: ${clean.name}`);
+    return true;
+}
+
+function deleteCustomScene(id) {
+    const sc = SCENE_BY_ID.get(id);
+    if (!sc?.custom) return false;
+    unregisterCustom(id);
+    settings.customScenes = (settings.customScenes || []).filter((s) => s.id !== id);
+    persist();
+    if (settings.scene === id) applyScene(null);
+    else announceState();
+    ui.refreshScenes();
+    toast(`Сцена удалена: ${sc.name}`);
+    return true;
+}
+
+async function exportCustomScene(id) {
+    const sc = SCENE_BY_ID.get(id);
+    if (!sc) return '';
+    const json = JSON.stringify(sc, null, 2);
+    try {
+        await navigator.clipboard.writeText(json);
+        toast(`JSON сцены «${sc.name}» скопирован`);
+    } catch {
+        toast('Не удалось скопировать — буфер обмена недоступен');
+    }
+    return json;
+}
+
+function importCustomScenes(data) {
+    const items = Array.isArray(data) ? data : [data];
+    let n = 0;
+    for (const raw of items) {
+        const sc = sanitizeCustomScene(raw);
+        if (!sc) continue;
+        sc.id = newCustomId();
+        registerCustom(sc);
+        settings.customScenes = [...(settings.customScenes || []), sc];
+        n++;
+    }
+    if (n) {
+        persist();
+        ui.refreshScenes();
+        announceState();
+        toast(`Импортировано сцен: ${n}`);
+    } else {
+        toast('Это не JSON сцены Magic Aura');
+    }
+    return n;
+}
+
+const maker = createMaker({
+    preview: (scene) => previewScene(scene),
+    save: (scene, opts) => saveCustomScene(scene, opts),
+    cancel: () => applyScene(settings.scene, { save: false }),
+});
 
 const ui = createUI({
     version: VERSION,
     scenes: SCENES,
     getSettings: () => settings,
     setScene: (id) => applyScene(id, { user: true }),
+    openMaker: (opts) => maker.open(opts || {}),
+    deleteScene: (id) => deleteCustomScene(id),
+    exportScene: (id) => exportCustomScene(id),
+    importScenes: (data) => importCustomScenes(data),
     panelNote: () => panelNoteText(),
     patch: (key, value) => {
         settings[key] = value;
@@ -183,7 +315,8 @@ const ui = createUI({
     },
     reset: () => {
         const scene = settings.scene;
-        settings = merge(DEFAULTS, { scene });
+        const customScenes = settings.customScenes;
+        settings = merge(DEFAULTS, { scene, customScenes });
         persist();
         engine.setLite(settings.lite);
         engine.setLook(settings.look);
@@ -373,6 +506,7 @@ function apiState() {
         quality: settings.quality || 'auto',
         qualityLevel: engine.profileName(),
         panel: Boolean(readPanelState(chatMeta())),
+        customScenes: (settings.customScenes || []).map((s) => ({ id: s.id, name: s.name })),
     };
 }
 
@@ -624,6 +758,7 @@ async function boot() {
         return;
     }
     settings = merge(DEFAULTS, ctx.extensionSettings?.[STORE] || {});
+    loadCustomScenes();
     /* Первый запуск на слабом устройстве: сразу Lite, чтобы не пугать лагами.
        Если человек уже сохранял настройки — не трогаем его выбор. */
     if (!ctx.extensionSettings?.[STORE]) {
@@ -671,8 +806,10 @@ export function unload() {
     window.removeEventListener('scene-panel:update', onPanelUpdate);
     if (window.MagicAura === api) delete window.MagicAura;
     engine.destroy();
+    maker.hide();
     document.getElementById('atmos-settings')?.remove();
     document.getElementById('atmos-ui')?.remove();
+    document.getElementById('atmos-maker')?.remove();
 }
 
 /* ✦ Selena's Hub — необязательная надстройка: без hub.js всё работает как обычно. */
