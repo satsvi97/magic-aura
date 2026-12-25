@@ -62,7 +62,8 @@ Requires SillyTavern **1.12+**. No API, no external requests, nothing is written
 
 ### Overlay frames
 
-The pack adds 13 scenes with semi-transparent edge frames (14 WebP files: `overlays/overlay-*.webp`, `overlays/frost-frame.webp`)
+The pack adds overlay frames to 30 scenes: 16 themes ship separate wide (16:9) and portrait (9:16) files
+(`overlays/overlay-*-pc.*` / `overlays/overlay-*-phone.*`), the rest use single 16:9 WebP files
 rendered above the chat by `#atmos-overlay` (pointer-events none, `100% 100%`, soft `screen` blend by
 default, `normal` for autumn leaves / sakura petals / horror). Each frame is an entry in the scene's
 `sky` array with `overlay: true`:
@@ -81,6 +82,15 @@ default, `normal` for autumn leaves / sakura petals / horror). Each frame is an 
 | `memory` | sepia vignette | 0.6 / screen |
 | `horror` | dark vignette | 0.65 / normal |
 | `frost_night` | frost | 0.34 / screen |
+| `fog` / `cloudy` | fog | 0.8 / 0.65 / normal |
+| `passion` | handprint (old film) | 0.85 / normal |
+| `bloodmoon` | blood moon | 0.95 / normal |
+| `boloto` | witch swamp | 0.78 / screen |
+| `death` | white mist | 0.8 / screen |
+| `psycho` | dark vignette | 0.95 / normal |
+| `ruine` | cobwebs and dust | 0.82 / screen |
+| `postapocalipse` | post-apocalypse | 0.85 / screen |
+| `rococo` | ballroom drapes | 0.95 / normal |
 
 Source PNGs (2688×1512) live in the main `magic-aura/overlays/` folder; the extension uses the smaller
 WebP copies from `magic-aura-dev/overlays/`.

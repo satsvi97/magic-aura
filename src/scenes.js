@@ -38,6 +38,12 @@ import './effects/roses.js';
 import './effects/cards.js';
 import './effects/nebula.js';
 import './effects/scanlines.js';
+import './effects/bloodrain.js';
+import './effects/ascend.js';
+import './effects/scrawl.js';
+import './effects/cracks.js';
+import './effects/coldgrade.js';
+import './effects/tunnel.js';
 
 /* ---------- небо ---------- */
 
@@ -76,6 +82,13 @@ registerSky('gothic', 'radial-gradient(112% 92% at 50% 16%, #2c0f26 0%, #150814 
 registerSky('alice', 'radial-gradient(122% 96% at 50% 28%, #302350 0%, #1a1430 46%, #08060f 100%)');
 registerSky('kuro', 'radial-gradient(120% 98% at 50% 18%, #1b2440 0%, #101830 44%, #05070e 100%)');
 registerSky('antiq', 'radial-gradient(125% 100% at 50% 8%, #f2e6cd 0%, #cbb896 42%, #6d5c46 78%, #2a231c 100%)');
+registerSky('bloodmoon', 'radial-gradient(120% 95% at 72% 12%, #4a0d18 0%, #1f0810 42%, #070305 100%)');
+registerSky('boloto', 'radial-gradient(120% 90% at 50% 78%, #17352a 0%, #0d1f1b 44%, #050b0a 100%)');
+registerSky('death', 'radial-gradient(120% 95% at 50% 44%, #26313c 0%, #121a22 48%, #05080c 100%)');
+registerSky('psycho', 'radial-gradient(120% 100% at 50% 40%, #171a30 0%, #0b0d1c 48%, #03040a 100%)');
+registerSky('ruine', 'radial-gradient(120% 95% at 50% 24%, #363c40 0%, #1a1e21 48%, #07090a 100%)');
+registerSky('postapocalipse', 'linear-gradient(180deg, #2a2420 0%, #1a1512 46%, #070504 100%)');
+registerSky('rococo', 'radial-gradient(120% 95% at 50% 26%, #3b2a1c 0%, #22160f 48%, #0a0605 100%)');
 
 /* Морозная рамка для сцены «Морозная ночь» — картинка из папки overlays/.
  * Путь строим от модуля, чтобы работало и при установке в third-party. */
@@ -127,6 +140,15 @@ const ORIENT_OVERLAYS = {
     alice: ['overlay-alice-pc.png', 'overlay-alice-phone.png'],
     kuro: ['overlay-kuro-pc.png', 'overlay-kuro-phone.png'],
     antiq: ['overlay-antiq-pc.png', 'overlay-antiq-phone.png'],
+    fog: ['overlay-fog-pc.webp', 'overlay-fog-phone.webp'],
+    intim: ['overlay-intim-pc.webp', 'overlay-intim-phone.webp'],
+    bloodmoon: ['overlay-bloodmoon-pc.webp', 'overlay-bloodmoon-phone.webp'],
+    boloto: ['overlay-boloto-pc.webp', 'overlay-boloto-phone.webp'],
+    death: ['overlay-death-pc.webp', 'overlay-death-phone.webp'],
+    psycho: ['overlay-psycho-pc.webp', 'overlay-psycho-phone.webp'],
+    ruine: ['overlay-ruine-pc.webp', 'overlay-ruine-phone.webp'],
+    postapocalipse: ['overlay-postapocalipse-pc.webp', 'overlay-postapocalipse-phone.webp'],
+    rococo: ['overlay-rococo-pc.webp', 'overlay-rococo-phone.webp'],
 };
 for (const [id, [pc, phone]] of Object.entries(ORIENT_OVERLAYS)) {
     if (typeof document !== 'undefined') {
@@ -218,7 +240,7 @@ export const SCENES = [
         id: 'fog',
         name: 'Туманное утро',
         icon: '🌫',
-        sky: 'dawn',
+        sky: ['dawn', { id: 'overlay-fog', opacity: 0.8, overlay: true, blend: 'normal' }],
         grade: { shade: 0.85, tint: 'rgba(74,78,98,.2)' },
         layers: [
             { effect: 'mist', params: { color: '198,204,225' }, intensity: 1.2 },
@@ -421,7 +443,7 @@ export const SCENES = [
         id: 'cloudy',
         name: 'Облачно',
         icon: '☁️',
-        sky: 'overcast',
+        sky: ['overcast', { id: 'overlay-fog', opacity: 0.65, overlay: true, blend: 'normal' }],
         grade: { shade: 1.05, tint: 'rgba(44,50,66,.18)' },
         layers: [
             { effect: 'mist', params: { color: '176,182,200' }, intensity: 0.9 },
@@ -526,7 +548,7 @@ export const SCENES = [
         id: 'passion',
         name: 'Интим',
         icon: '🌹',
-        sky: 'passion',
+        sky: ['passion', { id: 'overlay-intim', opacity: 0.85, overlay: true, blend: 'normal' }],
         grade: { shade: 1.12, tint: 'rgba(120,20,34,.2)' },
         layers: [
             { effect: 'pulse', params: { color: '255,70,90', alpha: 0.1, rate: 0.13, y: 0.78, size: 1.4 } },
@@ -738,6 +760,138 @@ export const SCENES = [
         keywords: [
             'античн', 'античность', 'олимп', 'богин', 'божеств', 'грец', 'греческ', 'рим', 'мрамор', 'нимф',
             'antiq', 'antiquity', 'olympus', 'greek', 'roman', 'marble', 'divine', 'goddess',
+        ],
+    },
+    {
+        id: 'bloodmoon',
+        name: 'Кровавая луна',
+        icon: '🩸',
+        sky: ['bloodmoon', { id: 'overlay-bloodmoon', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.12, tint: 'rgba(96,10,22,.22)' },
+        layers: [
+            { effect: 'bloodrain', params: { color: '204,34,46', wind: 0.2, len: 1.3 }, intensity: 0.8 },
+            { effect: 'mist', params: { color: '112,24,34' }, intensity: 0.55 },
+            { effect: 'embers', params: { color: '255,92,84', size: 0.6 }, intensity: 0.55 },
+            { effect: 'crows', params: { alpha: 0.5, y: 0.18 } },
+            { effect: 'motes', params: { color: '255,138,132', size: 0.55 }, intensity: 0.45 },
+        ],
+        keywords: [
+            'кровавая луна', 'красная луна', 'луна крови', 'кров', 'кровав', 'багров',
+            'blood moon', 'bloodmoon', 'red moon', 'crimson moon', 'blood rain',
+        ],
+    },
+    {
+        id: 'boloto',
+        name: 'Ведьмино болото',
+        icon: '🪷',
+        sky: ['boloto', { id: 'overlay-boloto', opacity: 0.78, overlay: true, blend: 'screen' }],
+        grade: { shade: 1.1, tint: 'rgba(20,58,40,.2)' },
+        layers: [
+            { effect: 'mist', params: { color: '102,148,116' }, intensity: 0.9 },
+            { effect: 'groundm', params: { color: '86,124,96', level: 0.26 }, intensity: 0.8 },
+            { effect: 'fireflies', params: { color: '198,255,150', count: 24 }, intensity: 0.9 },
+            { effect: 'smoke', params: { color: '92,116,94', count: 8, rise: 0.55, wind: 0.12, alpha: 0.22, x: 0.5, spread: 0.4 }, intensity: 0.8 },
+            { effect: 'motes', params: { color: '172,220,164', size: 0.6 }, intensity: 0.55 },
+            { effect: 'crows', params: { alpha: 0.35, y: 0.2 } },
+        ],
+        keywords: [
+            'болото', 'ведьм', 'топь', 'трясин', 'кикимор', 'русал', 'болотн',
+            'swamp', 'bog', 'marsh', 'witch swamp', 'wetland',
+        ],
+    },
+    {
+        id: 'death',
+        name: 'Смерть',
+        icon: '🕯',
+        sky: ['death', { id: 'overlay-death', opacity: 0.8, overlay: true, blend: 'screen' }],
+        grade: { shade: 1.05, tint: 'rgba(50,68,92,.18)' },
+        layers: [
+            { effect: 'coldgrade', params: { strength: 1, cool: 1 }, intensity: 1 },
+            { effect: 'ascend', params: { color: '216,228,255', count: 32, rate: 1, size: 1 }, intensity: 0.9 },
+            { effect: 'mist', params: { color: '150,170,196' }, intensity: 0.85 },
+            { effect: 'groundm', params: { color: '118,138,160', level: 0.24 }, intensity: 0.65 },
+            { effect: 'dustlight', params: { color: '212,226,250', size: 0.8, reach: 220 }, intensity: 0.6 },
+            { effect: 'cracks', params: { color: '208,222,246', count: 7, alpha: 0.85, size: 1 }, intensity: 0.9 },
+        ],
+        keywords: [
+            'смерть', 'умер', 'погиб', 'кончин', 'прощан', 'загробн', 'смерт', 'последний вздох',
+            'death', 'died', 'dead', 'passing', 'farewell', 'afterlife',
+        ],
+    },
+    {
+        id: 'psycho',
+        name: 'Безумие',
+        icon: '🧠',
+        sky: ['psycho', { id: 'overlay-psycho', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.22, tint: 'rgba(54,34,110,.22)' },
+        layers: [
+            { effect: 'tunnel', params: { color: '10,5,20', bpm: 56, depth: 1 }, intensity: 1 },
+            { effect: 'scrawl', params: { color: '214,224,255', every: 2.2, size: 1 }, intensity: 1 },
+            { effect: 'smoke', params: { color: '88,78,140', count: 10, rise: 0.4, wind: 0.12, alpha: 0.22, x: 0.5, spread: 0.42 }, intensity: 0.85 },
+            { effect: 'pulse', params: { color: '120,80,200', alpha: 0.06, rate: 0.12, y: 0.55, size: 1.6 }, intensity: 0.9 },
+            { effect: 'motes', params: { color: '170,160,255', size: 0.5 }, intensity: 0.35 },
+            { effect: 'eyes', params: { color: '196,186,255', alpha: 0.55, every: [12, 26] }, intensity: 0.7 },
+        ],
+        keywords: [
+            'безумие', 'безумен', 'сумасшеств', 'галлюцинац', 'помешательств', 'психоз', 'шизофрен', 'умопомрач',
+            'madness', 'insane', 'insanity', 'hallucinat', 'psycho', 'crazy', 'delirium',
+        ],
+    },
+    {
+        id: 'ruine',
+        name: 'Руины',
+        icon: '🏚',
+        sky: ['ruine', { id: 'overlay-ruine', opacity: 0.82, overlay: true, blend: 'screen' }],
+        grade: { shade: 1.06, tint: 'rgba(76,82,86,.18)' },
+        layers: [
+            { effect: 'dustlight', params: { color: '214,212,194', size: 0.9, reach: 240 }, intensity: 0.7 },
+            { effect: 'duststorm', params: { color: '186,178,158', wind: 0.7, density: 0.35, alpha: 0.2 }, intensity: 0.75 },
+            { effect: 'ash', params: { color: '184,180,170' }, intensity: 0.55 },
+            { effect: 'motes', params: { color: '220,214,196', size: 0.7 }, intensity: 0.7 },
+            { effect: 'mist', params: { color: '146,152,152' }, intensity: 0.5 },
+            { effect: 'crows', params: { alpha: 0.45, y: 0.18 } },
+            { effect: 'groundm', params: { color: '132,132,122', level: 0.22 }, intensity: 0.55 },
+        ],
+        keywords: [
+            'руин', 'заброш', 'заброшен', 'развалин', 'разрух', 'пустош', 'старый дом',
+            'abandoned', 'ruins', 'ruin', 'derelict', 'decay',
+        ],
+    },
+    {
+        id: 'postapocalipse',
+        name: 'Постапокалипсис',
+        icon: '☢️',
+        sky: ['postapocalipse', { id: 'overlay-postapocalipse', opacity: 0.85, overlay: true, blend: 'screen' }],
+        grade: { shade: 1.08, tint: 'rgba(96,66,36,.2)' },
+        layers: [
+            { effect: 'ash', params: { color: '186,176,160' }, intensity: 0.75 },
+            { effect: 'smoke', params: { color: '124,110,96', count: 12, rise: 0.7, wind: 0.16, alpha: 0.24, x: 0.5, spread: 0.42 }, intensity: 0.9 },
+            { effect: 'duststorm', params: { color: '206,176,128', wind: 1, density: 0.5, alpha: 0.24 }, intensity: 0.8 },
+            { effect: 'embers', params: { color: '255,140,80', size: 0.55 }, intensity: 0.4 },
+            { effect: 'motes', params: { color: '230,200,160', size: 0.55 }, intensity: 0.5 },
+        ],
+        keywords: [
+            'постапокалипсис', 'постапок', 'апокалипсис', 'пустош', 'выживш', 'конец света', 'радиац', 'мутант',
+            'postapocalipse', 'post-apocalyptic', 'apocalypse', 'wasteland', 'fallout',
+        ],
+    },
+    {
+        id: 'rococo',
+        name: 'Бал · Рококо',
+        icon: '🎭',
+        sky: ['rococo', { id: 'overlay-rococo', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 0.95, tint: 'rgba(140,96,44,.16)' },
+        layers: [
+            { effect: 'bokeh', params: { colors: ['255,214,150', '255,190,120', '255,236,190'], count: 18, size: 1.1 }, intensity: 0.8 },
+            { effect: 'dustlight', params: { color: '255,224,170', size: 0.9, reach: 240 }, intensity: 0.7 },
+            { effect: 'motes', params: { color: '255,226,170', size: 0.7 }, intensity: 0.8 },
+            { effect: 'shimmer', params: { color: '255,214,150' }, intensity: 0.6 },
+            { effect: 'rays', params: { color: '255,226,170', count: 5, strength: 0.8 }, intensity: 0.7 },
+            { effect: 'pulse', params: { color: '255,196,140', alpha: 0.05, rate: 0.07, y: 0.5, size: 1.5 }, intensity: 0.8 },
+        ],
+        keywords: [
+            'бал', 'рококо', 'маскарад', 'светск', 'аристократ', 'дворян', 'придворн',
+            'rococo', 'ball', 'masquerade', 'aristocrat', 'court',
         ],
     },
 ];

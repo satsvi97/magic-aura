@@ -776,6 +776,31 @@
     opacity: 0 !important;
 }
 
+/* Холодный монохром: полноэкранный backdrop-filter под рамкой-оверлеем.
+   z-index следует за слоем эффектов (engine.setLayer): на «поверх чата» —
+   2399 (под #atmos-overlay 2400), на «только фон» — 26 (за чатом). */
+#atmos-coldgrade {
+    --cg-bright: .72;
+    --cg-contrast: 1.16;
+    --cg-sepia: .3;
+    --cg-sat: 1.15;
+    --cg-bg: rgba(30, 52, 88, .22);
+    position: fixed;
+    inset: 0;
+    z-index: 2399;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.55s ease;
+    background: var(--cg-bg);
+    -webkit-backdrop-filter: grayscale(1) brightness(var(--cg-bright)) contrast(var(--cg-contrast)) sepia(var(--cg-sepia)) hue-rotate(175deg) saturate(var(--cg-sat));
+    backdrop-filter: grayscale(1) brightness(var(--cg-bright)) contrast(var(--cg-contrast)) sepia(var(--cg-sepia)) hue-rotate(175deg) saturate(var(--cg-sat));
+    will-change: opacity;
+}
+
+#atmos-coldgrade.on {
+    opacity: 1;
+}
+
 /* Отдельный переключатель слоя оверлея: «под чатом» (как у эффектов «только фон») */
 #atmos-overlay.behind {
     z-index: 26;
@@ -850,6 +875,15 @@
     --atmos-ov-alice: var(--atmos-ov-alice-desktop);
     --atmos-ov-kuro: var(--atmos-ov-kuro-desktop);
     --atmos-ov-antiq: var(--atmos-ov-antiq-desktop);
+    --atmos-ov-fog: var(--atmos-ov-fog-desktop);
+    --atmos-ov-intim: var(--atmos-ov-intim-desktop);
+    --atmos-ov-bloodmoon: var(--atmos-ov-bloodmoon-desktop);
+    --atmos-ov-boloto: var(--atmos-ov-boloto-desktop);
+    --atmos-ov-death: var(--atmos-ov-death-desktop);
+    --atmos-ov-psycho: var(--atmos-ov-psycho-desktop);
+    --atmos-ov-ruine: var(--atmos-ov-ruine-desktop);
+    --atmos-ov-postapocalipse: var(--atmos-ov-postapocalipse-desktop);
+    --atmos-ov-rococo: var(--atmos-ov-rococo-desktop);
 }
 @media (max-aspect-ratio: 1/1) {
     :root {
@@ -860,6 +894,15 @@
         --atmos-ov-alice: var(--atmos-ov-alice-mobile);
         --atmos-ov-kuro: var(--atmos-ov-kuro-mobile);
         --atmos-ov-antiq: var(--atmos-ov-antiq-mobile);
+        --atmos-ov-fog: var(--atmos-ov-fog-mobile);
+        --atmos-ov-intim: var(--atmos-ov-intim-mobile);
+        --atmos-ov-bloodmoon: var(--atmos-ov-bloodmoon-mobile);
+        --atmos-ov-boloto: var(--atmos-ov-boloto-mobile);
+        --atmos-ov-death: var(--atmos-ov-death-mobile);
+        --atmos-ov-psycho: var(--atmos-ov-psycho-mobile);
+        --atmos-ov-ruine: var(--atmos-ov-ruine-mobile);
+        --atmos-ov-postapocalipse: var(--atmos-ov-postapocalipse-mobile);
+        --atmos-ov-rococo: var(--atmos-ov-rococo-mobile);
     }
     /* Портретные файлы уже вертикальные — разворачивать их не нужно. */
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-china"],
@@ -868,7 +911,16 @@
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-gothic"],
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-alice"],
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-kuro"],
-    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-antiq"] {
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-antiq"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-fog"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-intim"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-bloodmoon"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-boloto"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-death"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-psycho"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-ruine"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-postapocalipse"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-rococo"] {
         inset: 0;
         left: 0;
         top: 0;

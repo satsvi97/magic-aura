@@ -294,6 +294,55 @@ export const EFFECT_META = {
             range('band', 'Полоса', 0, 2, 0.05, 1),
         ],
     },
+    bloodrain: {
+        label: 'Кровавый дождь', icon: '🩸', group: 'precip',
+        params: [
+            color('color', 'Цвет', '204,34,46'),
+            range('wind', 'Косой ветер', 0, 1, 0.02, 0.2),
+            range('len', 'Длина капель', 0.4, 2.5, 0.05, 1.3),
+        ],
+    },
+    ascend: {
+        label: 'Восходящие искры', icon: '✨', group: 'light',
+        params: [
+            color('color', 'Цвет', '214,226,255'),
+            range('count', 'Количество пыльцы', 8, 80, 1, 30),
+            range('rate', 'Частота искр', 0.2, 3, 0.05, 1),
+            range('size', 'Размер', 0.4, 2, 0.05, 1),
+        ],
+    },
+    scrawl: {
+        label: 'Каракули', icon: '✏️', group: 'ambient',
+        params: [
+            color('color', 'Цвет', '205,220,255'),
+            range('every', 'Как часто (сек)', 0.8, 12, 0.1, 2.4),
+            range('size', 'Размер', 0.4, 2.5, 0.05, 1),
+        ],
+    },
+    cracks: {
+        label: 'Трещинки', icon: '🪟', group: 'ambient',
+        params: [
+            color('color', 'Цвет', '208,222,246'),
+            range('count', 'Количество', 2, 20, 1, 7),
+            range('alpha', 'Яркость', 0.2, 2, 0.05, 1),
+            range('size', 'Размер', 0.4, 2.5, 0.05, 1),
+        ],
+    },
+    coldgrade: {
+        label: 'Холодный монохром', icon: '🥶', group: 'ambient',
+        params: [
+            range('strength', 'Сила', 0.15, 1, 0.01, 1),
+            range('cool', 'Холодный подтон', 0, 1, 0.01, 1),
+        ],
+    },
+    tunnel: {
+        label: 'Туннельное зрение', icon: '👁', group: 'ambient',
+        params: [
+            color('color', 'Цвет тьмы', '10,5,20'),
+            range('bpm', 'Пульс, уд/мин', 30, 140, 1, 56),
+            range('depth', 'Глубина', 0.2, 2.2, 0.05, 1),
+        ],
+    },
     bubbles: {
         label: 'Пузыри', icon: '🫧', group: 'water',
         params: [color('color', 'Цвет', '176,226,255')],
@@ -409,6 +458,13 @@ const SKY_BASES = [
     ['alice', 'Алиса'],
     ['kuro', 'Ночной особняк'],
     ['antiq', 'Мрамор и золото'],
+    ['bloodmoon', 'Кровавая луна'],
+    ['boloto', 'Ведьмино болото'],
+    ['death', 'Смерть'],
+    ['psycho', 'Безумие'],
+    ['ruine', 'Руины'],
+    ['postapocalipse', 'Постапокалипсис'],
+    ['rococo', 'Рококо'],
 ];
 const SKY_EXTRAS = [
     ['', 'нет'],
@@ -437,6 +493,15 @@ const SKY_OVERLAYS = [
     ['overlay-alice', 'Алиса (часы и карты)'],
     ['overlay-kuro', 'Тёмный дворецкий'],
     ['overlay-antiq', 'Античность (колонны)'],
+    ['overlay-fog', 'Туман'],
+    ['overlay-intim', 'Интим (отпечаток руки)'],
+    ['overlay-bloodmoon', 'Кровавая луна'],
+    ['overlay-boloto', 'Ведьмино болото'],
+    ['overlay-death', 'Смерть (белая дымка)'],
+    ['overlay-psycho', 'Безумие (тёмная виньетка)'],
+    ['overlay-ruine', 'Руины (паутина)'],
+    ['overlay-postapocalipse', 'Постапокалипсис'],
+    ['overlay-rococo', 'Рококо (бал)'],
     ['frost-frame', 'Морозная рамка'],
 ];
 

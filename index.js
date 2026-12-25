@@ -159,7 +159,7 @@ function rememberChat() {
 
 const engine = new Engine();
 
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -825,4 +825,3 @@ export function unload() {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook, { once: true });
     else hook();
 })();
-

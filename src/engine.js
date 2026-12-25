@@ -670,6 +670,8 @@ export class Engine {
     setLayer(mode) {
         this.layer = mode === 'above' ? 'above' : 'behind';
         this.fx?.classList.toggle('above', this.layer === 'above');
+        const cg = document.getElementById('atmos-coldgrade');
+        if (cg) cg.style.zIndex = this.layer === 'above' ? '2399' : '26';
     }
 
     /** 'above' — оверлей-рамки поверх всего; 'behind' — под чатом. */
