@@ -884,6 +884,7 @@
     --atmos-ov-ruine: var(--atmos-ov-ruine-desktop);
     --atmos-ov-postapocalipse: var(--atmos-ov-postapocalipse-desktop);
     --atmos-ov-rococo: var(--atmos-ov-rococo-desktop);
+    --atmos-ov-lyckoris: var(--atmos-ov-lyckoris-desktop);
 }
 @media (max-aspect-ratio: 1/1) {
     :root {
@@ -903,6 +904,7 @@
         --atmos-ov-ruine: var(--atmos-ov-ruine-mobile);
         --atmos-ov-postapocalipse: var(--atmos-ov-postapocalipse-mobile);
         --atmos-ov-rococo: var(--atmos-ov-rococo-mobile);
+        --atmos-ov-lyckoris: var(--atmos-ov-lyckoris-mobile);
     }
     /* Портретные файлы уже вертикальные — разворачивать их не нужно. */
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-china"],
@@ -920,7 +922,8 @@
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-psycho"],
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-ruine"],
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-postapocalipse"],
-    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-rococo"] {
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-rococo"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-lyckoris"] {
         inset: 0;
         left: 0;
         top: 0;

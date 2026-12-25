@@ -44,6 +44,7 @@ import './effects/scrawl.js';
 import './effects/cracks.js';
 import './effects/coldgrade.js';
 import './effects/tunnel.js';
+import './effects/onibi.js';
 
 /* ---------- небо ---------- */
 
@@ -89,6 +90,7 @@ registerSky('psycho', 'radial-gradient(120% 100% at 50% 40%, #171a30 0%, #0b0d1c
 registerSky('ruine', 'radial-gradient(120% 95% at 50% 24%, #363c40 0%, #1a1e21 48%, #07090a 100%)');
 registerSky('postapocalipse', 'linear-gradient(180deg, #2a2420 0%, #1a1512 46%, #070504 100%)');
 registerSky('rococo', 'radial-gradient(120% 95% at 50% 26%, #3b2a1c 0%, #22160f 48%, #0a0605 100%)');
+registerSky('youkai', 'radial-gradient(120% 95% at 50% 38%, #1b1026 0%, #110a1b 48%, #050308 100%)');
 
 /* Морозная рамка для сцены «Морозная ночь» — картинка из папки overlays/.
  * Путь строим от модуля, чтобы работало и при установке в third-party. */
@@ -149,6 +151,7 @@ const ORIENT_OVERLAYS = {
     ruine: ['overlay-ruine-pc.webp', 'overlay-ruine-phone.webp'],
     postapocalipse: ['overlay-postapocalipse-pc.webp', 'overlay-postapocalipse-phone.webp'],
     rococo: ['overlay-rococo-pc.webp', 'overlay-rococo-phone.webp'],
+    lyckoris: ['overlay-lyckoris-pc.webp', 'overlay-lyckoris-phone.webp'],
 };
 for (const [id, [pc, phone]] of Object.entries(ORIENT_OVERLAYS)) {
     if (typeof document !== 'undefined') {
@@ -892,6 +895,28 @@ export const SCENES = [
         keywords: [
             'бал', 'рококо', 'маскарад', 'светск', 'аристократ', 'дворян', 'придворн',
             'rococo', 'ball', 'masquerade', 'aristocrat', 'court',
+        ],
+    },
+    {
+        id: 'youkai',
+        name: 'Адская девочка',
+        icon: '👹',
+        sky: ['youkai', { id: 'overlay-lyckoris', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.08, tint: 'rgba(74,14,42,.18)' },
+        layers: [
+            { effect: 'onibi', params: { size: 1, count: 3, speed: 1.35, every: 1.2, life: 4.6, opacity: 0.8 }, intensity: 1 },
+            { effect: 'mist', params: { color: '86,96,150' }, intensity: 0.55 },
+            { effect: 'groundm', params: { color: '74,80,130', level: 0.22 }, intensity: 0.6 },
+            { effect: 'smoke', params: { color: '80,70,120', count: 8, rise: 0.5, wind: 0.1, alpha: 0.2, x: 0.5, spread: 0.45 }, intensity: 0.7 },
+            { effect: 'leaves', params: { shape: 'petal', colors: ['196,24,48', '150,16,36', '228,52,64'], size: 0.8, count: 18, wind: 0.55 }, intensity: 0.75 },
+            { effect: 'embers', params: { color: '120,220,255', size: 0.55 }, intensity: 0.45 },
+            { effect: 'motes', params: { color: '150,210,255', size: 0.55 }, intensity: 0.45 },
+            { effect: 'eyes', params: { color: '255,110,80', alpha: 0.45, every: [18, 38] }, intensity: 0.5 },
+        ],
+        keywords: [
+            'адская девочка', 'адская', 'ёкай', 'ёкаи', 'екай', 'екаи', 'япон', 'демон', 'демонологи',
+            'ликорис', 'ликорисы', 'хиганбана', 'красная лилия', 'дух', 'духи', 'проклят', 'юкай', 'юреи',
+            'youkai', 'yokai', 'japanese', 'demon', 'lycoris', 'higanbana', 'spirit',
         ],
     },
 ];

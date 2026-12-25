@@ -364,6 +364,17 @@ export const EFFECT_META = {
             range('depth', 'Глубина', 0.2, 2.2, 0.05, 1),
         ],
     },
+    onibi: {
+        label: 'Огоньки ёкаев', icon: '💠', group: 'magic',
+        params: [
+            range('size', 'Размер', 0.4, 2.2, 0.05, 1),
+            range('count', 'Одновременно огоньков', 1, 8, 1, 3),
+            range('speed', 'Скорость анимации, ×', 0.4, 3, 0.05, 1.35),
+            range('every', 'Пауза между появлениями, сек', 0.4, 8, 0.1, 1.2),
+            range('life', 'Длительность огонька, сек', 1.5, 12, 0.1, 4.6),
+            range('opacity', 'Непрозрачность', 0.1, 1, 0.01, 0.8),
+        ],
+    },
     bubbles: {
         label: 'Пузыри', icon: '🫧', group: 'water',
         params: [color('color', 'Цвет', '176,226,255')],
@@ -486,6 +497,7 @@ const SKY_BASES = [
     ['ruine', 'Руины'],
     ['postapocalipse', 'Постапокалипсис'],
     ['rococo', 'Рококо'],
+    ['youkai', 'Адская девочка'],
 ];
 const SKY_EXTRAS = [
     ['', 'нет'],
@@ -523,6 +535,7 @@ const SKY_OVERLAYS = [
     ['overlay-ruine', 'Руины (паутина)'],
     ['overlay-postapocalipse', 'Постапокалипсис'],
     ['overlay-rococo', 'Рококо (бал)'],
+    ['overlay-lyckoris', 'Ликорис (адская девочка)'],
     ['frost-frame', 'Морозная рамка'],
 ];
 

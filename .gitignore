@@ -20,3 +20,6 @@ package-lock.json
 # только сжатые overlay-*-pc.png / overlay-*-phone.png
 overlays/*_pc.png
 overlays/*_phone.png
+
+# onibi source PNG (the extension uses onibi.gif)
+overlays/onibi.png
