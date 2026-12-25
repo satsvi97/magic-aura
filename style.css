@@ -2630,3 +2630,476 @@
         touch-action: auto;
     }
 }
+
+/* ============================================================
+   Звук и микшер (0.15.0)
+   ============================================================ */
+
+/* ---------- микшер в обычном меню (слева от облачка) ---------- */
+
+.atmos-mix-tab {
+    position: absolute;
+    right: 292px;
+    bottom: 140px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--at-line);
+    background: linear-gradient(168deg, rgba(25, 20, 40, 0.98), rgba(16, 12, 24, 0.98));
+    color: var(--at-text-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: var(--at-shadow);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+.atmos-mix-tab.left {
+    left: 292px;
+    right: auto;
+}
+
+.atmos-mix-tab.hidden {
+    display: none;
+}
+
+.atmos-mix-tab:hover,
+.atmos-mix-tab.on {
+    border-color: rgba(232, 195, 150, 0.55);
+    color: #fff3dd;
+    background: linear-gradient(160deg, rgba(232, 195, 150, 0.2), rgba(30, 24, 46, 0.98));
+}
+
+.atmos-mix-tab-ico {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.atmos-mix-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(232, 195, 150, 0.2);
+    color: var(--at-gold);
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.atmos-mixer {
+    position: absolute;
+    right: 292px;
+    bottom: 184px;
+    z-index: 3;
+    width: 268px;
+    max-height: min(56vh, 470px);
+    overflow: auto;
+    padding: 11px;
+    border-radius: 14px;
+    border: 1px solid var(--at-line);
+    background: linear-gradient(168deg, rgba(25, 20, 40, 0.985), rgba(16, 12, 24, 0.985));
+    box-shadow: var(--at-shadow);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--at-text);
+    font-family: inherit;
+    pointer-events: auto;
+}
+
+.atmos-mixer.left {
+    left: 292px;
+    right: auto;
+}
+
+.atmos-mixer.hidden {
+    display: none;
+}
+
+.atmos-mix-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.atmos-mix-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--at-text);
+}
+
+.atmos-mix-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.atmos-mix-power {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    border: 1px solid var(--at-line);
+    background: rgba(184, 184, 255, 0.05);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.atmos-mix-power:hover {
+    opacity: 1;
+    border-color: var(--at-gold);
+}
+
+.atmos-mix-power.on {
+    opacity: 1;
+    border-color: rgba(232, 195, 150, 0.45);
+    background: rgba(232, 195, 150, 0.1);
+}
+
+.atmos-mix-scene {
+    margin-bottom: 7px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: var(--at-muted);
+}
+
+.atmos-mix-scene b {
+    color: var(--at-text-2);
+    font-weight: 600;
+}
+
+.atmos-mix-warn {
+    color: #ffb4c6;
+}
+
+.atmos-mix-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.atmos-mix-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.18s ease;
+}
+
+.atmos-mix-row.is-muted {
+    opacity: 0.45;
+}
+
+.atmos-mix-ico {
+    flex: 0 0 22px;
+    width: 22px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.atmos-mix-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.atmos-mix-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+.atmos-mix-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--at-text-2);
+}
+
+.atmos-mix-val {
+    flex: 0 0 auto;
+    color: var(--at-gold);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.atmos-mix-row input[type='range'],
+.atmos-mix-master input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    margin: 0;
+    border-radius: 999px;
+    background: rgba(184, 184, 255, 0.18);
+    outline: none;
+    cursor: pointer;
+}
+
+.atmos-mix-row input[type='range']::-webkit-slider-thumb,
+.atmos-mix-master input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #ffd580, #e8c396);
+    box-shadow: 0 0 8px rgba(232, 195, 150, 0.5);
+}
+
+.atmos-mix-row input[type='range']::-moz-range-thumb,
+.atmos-mix-master input[type='range']::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #ffd580, #e8c396);
+    box-shadow: 0 0 8px rgba(232, 195, 150, 0.5);
+}
+
+.atmos-mix-row input[type='range']:disabled,
+.atmos-mix-master input[type='range']:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.atmos-mix-empty {
+    padding: 4px 1px 6px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--at-muted);
+}
+
+.atmos-mix-master {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--at-line);
+    font-size: 10.5px;
+    color: var(--at-text-2);
+}
+
+.atmos-mix-master > span {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.atmos-mix-master input[type='range'] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.atmos-mix-master b {
+    flex: 0 0 34px;
+    text-align: right;
+    color: var(--at-gold);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.atmos-mix-foot {
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--at-muted);
+    opacity: 0.85;
+}
+
+/* микшер в панели настроек */
+#atmos-settings .atmos-mix-settings {
+    margin-top: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--at-line);
+    border-radius: 12px;
+    background: rgba(184, 184, 255, 0.04);
+}
+
+#atmos-settings .atmos-mix-settings > summary {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--at-gold);
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+}
+
+#atmos-settings .atmos-mix-settings > summary::-webkit-details-marker {
+    display: none;
+}
+
+#atmos-settings .atmos-mix-settings > summary::after {
+    content: '▾';
+    float: right;
+    opacity: 0.65;
+}
+
+#atmos-settings .atmos-mix-settings[open] > summary::after {
+    content: '▴';
+}
+
+#atmos-settings .atmos-mix-panel {
+    padding-top: 9px;
+}
+
+/* ---------- звук в мейкере ---------- */
+
+#atmos-maker .atm-snd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#atmos-maker .atm-snd-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 7px 7px 8px;
+    border: 1px solid rgba(184, 184, 255, 0.16);
+    border-radius: 11px;
+    background: rgba(184, 184, 255, 0.04);
+}
+
+#atmos-maker .atm-snd-ico {
+    flex: 0 0 22px;
+    width: 22px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1;
+}
+
+#atmos-maker .atm-snd-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#atmos-maker .atm-snd-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    line-height: 1.25;
+}
+
+#atmos-maker .atm-snd-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--at-text-2, #e6e2f7);
+}
+
+#atmos-maker .atm-snd-val {
+    flex: 0 0 auto;
+    color: var(--at-gold);
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+#atmos-maker .atm-snd-row input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    margin: 0;
+    border-radius: 999px;
+    background: rgba(184, 184, 255, 0.18);
+    outline: none;
+    cursor: pointer;
+}
+
+#atmos-maker .atm-snd-row input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #ffd580, #e8c396);
+    box-shadow: 0 0 8px rgba(232, 195, 150, 0.5);
+}
+
+#atmos-maker .atm-snd-row input[type='range']::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #ffd580, #e8c396);
+    box-shadow: 0 0 8px rgba(232, 195, 150, 0.5);
+}
+
+#atmos-maker .atm-snd-tile {
+    cursor: pointer;
+    padding: 9px 5px;
+}
+
+#atmos-maker .atm-snd-tile.on {
+    border-color: rgba(232, 195, 150, 0.6);
+    background: linear-gradient(160deg, rgba(232, 195, 150, 0.2), rgba(184, 184, 255, 0.1));
+    color: #fff3dd;
+    box-shadow: inset 0 0 0 1px rgba(232, 195, 150, 0.16), 0 0 14px rgba(232, 195, 150, 0.08);
+}
+
+#atmos-maker .atm-snd-tile:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+#atmos-maker .atm-snd-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#atmos-maker .atm-snd-grid .atm-tile-label {
+    font-size: 11px;
+}
+
+@media (max-width: 760px) {
+    #atmos-maker .atm-snd-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    /* на телефоне облачко и его поповер скрыты — левый микшер тоже;
+       там звук регулируется в панели настроек расширения */
+    .atmos-mix-tab,
+    .atmos-mixer {
+        display: none !important;
+    }
+}

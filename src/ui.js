@@ -73,6 +73,105 @@ export function createUI(api) {
             .join(';');
     }
 
+    /* ---------- микшер звука ---------- */
+
+    function mixState() {
+        try {
+            return api.getSoundMix ? api.getSoundMix() : { on: true, volume: 0.7, sceneName: '', layers: [] };
+        } catch {
+            return { on: true, volume: 0.7, sceneName: '', layers: [] };
+        }
+    }
+
+    function mixerHtml(scope) {
+        const m = mixState();
+        const on = m.on !== false;
+        const rows = (m.layers || []).map((s) => {
+            const pct = Math.round((Number(s.volume) || 0) * 100);
+            return `<div class="atmos-mix-row${on ? '' : ' is-muted'}" data-atmos-mix-row="${esc(s.id)}">` +
+                `<span class="atmos-mix-ico">${esc(s.icon || '♪')}</span>` +
+                `<div class="atmos-mix-main">` +
+                `<div class="atmos-mix-top"><span class="atmos-mix-name">${esc(s.name)}</span><b class="atmos-mix-val" data-atmos-mix-out="${esc(s.id)}">${pct}%</b></div>` +
+                `<input type="range" min="0" max="100" step="1" value="${pct}" data-atmos-mix-vol="${esc(s.id)}" aria-label="Громкость: ${esc(s.name)}"${on ? '' : ' disabled'}>` +
+                `</div></div>`;
+        }).join('');
+        let body;
+        if (!m.sceneName) {
+            body = `<div class="atmos-mix-empty">Сцена не выбрана — выбери сцену со звуком.</div>`;
+        } else if (!rows) {
+            body = `<div class="atmos-mix-empty">В сцене «${esc(m.sceneName)}» тихо. Звуки можно добавить в мейкере — вкладка «Звук».</div>`;
+        } else {
+            body = `<div class="atmos-mix-scene">Сцена: <b>${esc(m.sceneName)}</b>${on ? '' : ' · <span class="atmos-mix-warn">звук выключен</span>'}</div><div class="atmos-mix-rows">${rows}</div>`;
+        }
+        const master = Math.round((Number(m.volume) || 0) * 100);
+        return `<div class="atmos-mix-head">` +
+            `<span class="atmos-mix-title">🎚 Микшер звука</span>` +
+            `<span class="atmos-mix-tools">` +
+            `<button type="button" class="atmos-mix-power${on ? ' on' : ''}" data-atmos-mix-on title="${on ? 'Выключить звук' : 'Включить звук'}" aria-pressed="${on ? 'true' : 'false'}">${on ? '🔊' : '🔇'}</button>` +
+            (scope === 'pop' ? `<button type="button" class="atmos-pop-off" data-atmos-mix-close title="Свернуть микшер">✕</button>` : '') +
+            `</span></div>` +
+            body +
+            `<div class="atmos-mix-master"><span>Общая громкость</span><input type="range" min="0" max="100" step="1" value="${master}" data-atmos-mix-master aria-label="Общая громкость"${on ? '' : ' disabled'}><b data-atmos-mix-master-out>${master}%</b></div>` +
+            `<div class="atmos-mix-foot">Звук включается после первого клика. Громкость каждого звука запоминается для этой сцены.</div>`;
+    }
+
+    function onMixerClick(e) {
+        if (e.target.closest?.('[data-atmos-mix-on]')) {
+            const m = mixState();
+            api.setSoundOn?.(!(m.on !== false));
+            return true;
+        }
+        if (e.target.closest?.('[data-atmos-mix-close]')) {
+            toggleMixer(false);
+            return true;
+        }
+        return false;
+    }
+
+    function onMixerInput(e) {
+        const vol = e.target.closest?.('[data-atmos-mix-vol]');
+        if (vol) {
+            const id = vol.dataset.atmosMixVol;
+            const v = Number(vol.value) / 100;
+            const out = vol.closest('.atmos-mix-row')?.querySelector('[data-atmos-mix-out]');
+            if (out) out.textContent = Math.round(v * 100) + '%';
+            api.setSoundLayerVolume?.(id, v);
+            return true;
+        }
+        const master = e.target.closest?.('[data-atmos-mix-master]');
+        if (master) {
+            const v = Number(master.value) / 100;
+            const out = master.closest('.atmos-mix-master')?.querySelector('[data-atmos-mix-master-out]');
+            if (out) out.textContent = Math.round(v * 100) + '%';
+            api.setSoundMaster?.(v);
+            return true;
+        }
+        return false;
+    }
+
+    function toggleMixer(force) {
+        if (!nodes.mixer) return;
+        const showing = !nodes.mixer.classList.contains('hidden');
+        const show = force ?? !showing;
+        nodes.mixer.classList.toggle('hidden', !show);
+        nodes.mixer.setAttribute('aria-hidden', show ? 'false' : 'true');
+        nodes.mixTab?.classList.toggle('on', show);
+        if (show) renderMixers();
+    }
+
+    function renderMixers() {
+        if (nodes.mixer) nodes.mixer.innerHTML = mixerHtml('pop');
+        const host = nodes.panel?.querySelector('[data-atmos-mix-host="panel"]');
+        if (host) host.innerHTML = mixerHtml('panel');
+        if (nodes.mixTab) {
+            const m = mixState();
+            const n = (m.layers || []).length;
+            nodes.mixTab.innerHTML = `<span class="atmos-mix-tab-ico">🎚</span><span class="atmos-mix-tab-label">Звук</span>${n ? `<span class="atmos-mix-badge">${n}</span>` : ''}`;
+            nodes.mixTab.classList.toggle('has-sound', !!n);
+            nodes.mixTab.title = n ? `Микшер звука · активных звуков: ${n}` : 'Микшер звука';
+        }
+    }
+
     /* ---------- панель настроек ---------- */
 
     function mountPanel(host) {
@@ -119,6 +218,10 @@ export function createUI(api) {
                         </div>
                     </div>
                     <div class="atmos-scenes" data-atmos-grid="panel">${scenesHtml('panel')}</div>
+                    <details class="atmos-mix-settings" open>
+                        <summary>🎚 Звук · микшер</summary>
+                        <div class="atmos-mix-panel" data-atmos-mix-host="panel"></div>
+                    </details>
                     <div class="atmos-modes">
                         <span class="atmos-modes-label">Эффекты</span>
                         <div class="atmos-seg">
@@ -185,6 +288,7 @@ export function createUI(api) {
         nodes.panel = panel;
 
         panel.addEventListener('click', (e) => {
+            if (onMixerClick(e)) return;
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
                 const id = chip.dataset.atmosScene;
@@ -275,6 +379,7 @@ export function createUI(api) {
         });
 
         panel.addEventListener('input', (e) => {
+            if (onMixerInput(e)) return;
             const look = e.target.closest('[data-atmos-look]');
             if (look) {
                 api.patchLook(look.dataset.atmosLook, Number(look.value));
@@ -346,7 +451,31 @@ export function createUI(api) {
         box.appendChild(pop);
         nodes.pop = pop;
 
+        const mixTab = document.createElement('button');
+        mixTab.type = 'button';
+        mixTab.id = 'atmos-mix-tab';
+        mixTab.className = 'atmos-mix-tab hidden';
+        mixTab.title = 'Микшер звука';
+        mixTab.setAttribute('aria-label', 'Микшер звука');
+        box.appendChild(mixTab);
+        nodes.mixTab = mixTab;
+
+        const mixer = document.createElement('div');
+        mixer.id = 'atmos-mixer';
+        mixer.className = 'atmos-mixer hidden';
+        mixer.setAttribute('role', 'dialog');
+        mixer.setAttribute('aria-label', 'Микшер звука');
+        mixer.setAttribute('aria-hidden', 'true');
+        box.appendChild(mixer);
+        nodes.mixer = mixer;
+
         fab.addEventListener('click', () => togglePop());
+        mixTab.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMixer();
+        });
+        mixer.addEventListener('click', (e) => { onMixerClick(e); });
+        mixer.addEventListener('input', (e) => { onMixerInput(e); });
         pop.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
@@ -378,8 +507,10 @@ export function createUI(api) {
 
         document.addEventListener('pointerdown', (e) => {
             if (!nodes.pop || nodes.pop.classList.contains('hidden')) return;
-            if (e.target.closest('#atmos-pop') || e.target.closest('#atmos-fab')) return;
+            if (e.target.closest('#atmos-pop') || e.target.closest('#atmos-fab') || e.target.closest('#atmos-mixer') || e.target.closest('#atmos-mix-tab')) return;
             nodes.pop.classList.add('hidden');
+            nodes.mixTab?.classList.add('hidden');
+            toggleMixer(false);
         });
 
         refresh();
@@ -390,6 +521,9 @@ export function createUI(api) {
         const show = force ?? nodes.pop.classList.contains('hidden');
         nodes.pop.classList.toggle('hidden', !show);
         nodes.fab?.classList.toggle('open', show);
+        nodes.mixTab?.classList.toggle('hidden', !show);
+        if (!show) toggleMixer(false);
+        else renderMixers();
     }
 
     /* ---------- перерисовка ---------- */
@@ -456,6 +590,8 @@ export function createUI(api) {
         }
         if (nodes.pop) {
             nodes.pop.classList.toggle('left', s.fabPos === 'left');
+            nodes.mixTab?.classList.toggle('left', s.fabPos === 'left');
+            nodes.mixer?.classList.toggle('left', s.fabPos === 'left');
             nodes.pop.querySelectorAll('[data-atmos-scene]').forEach((chip) => {
                 chip.classList.toggle('on', s.enabled && s.scene === chip.dataset.atmosScene);
             });
@@ -477,6 +613,7 @@ export function createUI(api) {
                 }
             }
         }
+        renderMixers();
     }
 
     function refreshScenes() {

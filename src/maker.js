@@ -12,6 +12,7 @@
  */
 import { SCENE_BY_ID } from './scenes.js';
 import { skyCss, getEffect, clamp } from './engine.js';
+import { SOUNDS, SOUND_BY_ID, SOUND_GROUPS, MAX_SOUNDS, sanitizeSounds } from './sound.js';
 
 /* ---------- описания эффектов для редактора ---------- */
 
@@ -726,6 +727,7 @@ function blankDraft() {
         overlay: { id: '', opacity: 0.6, blend: 'screen' },
         grade: { shade: 1, tint: '#2c2256', tintOp: 0.16 },
         layers: [],
+        sounds: [],
     };
 }
 
@@ -768,6 +770,7 @@ export function sceneToDraft(scene) {
                 params: JSON.parse(JSON.stringify(isObj(l.params) ? l.params : {})),
                 intensity: clamp(Number(l.intensity ?? 1), 0, 2),
             })),
+        sounds: sanitizeSounds(scene?.sounds),
     };
 }
 
@@ -795,6 +798,7 @@ export function draftToScene(draft, idOverride) {
         if (Math.abs(k - 1) > 1e-9) out.intensity = Number(k.toFixed(3));
         return out;
     });
+    const sounds = sanitizeSounds(draft.sounds);
 
     return {
         id: idOverride || draft.id || 'custom_draft',
@@ -805,6 +809,7 @@ export function draftToScene(draft, idOverride) {
         sky,
         grade: { shade: Number(clamp(Number(draft.grade?.shade ?? 1), 0, 2).toFixed(3)), tint },
         layers,
+        sounds,
     };
 }
 
@@ -859,6 +864,7 @@ export function sanitizeCustomScene(input) {
         sky,
         grade: { shade: clamp(Number(input.grade?.shade ?? 1), 0, 2), tint },
         layers,
+        sounds: sanitizeSounds(input.sounds),
     };
 }
 
@@ -912,6 +918,7 @@ export function createMaker(api) {
     let previewTimer = 0;
     let activeTab = 'scene';
     const openGroups = new Set(['precip']);
+    const openSoundGroups = new Set(SOUND_GROUPS.map(([g]) => g));
     let makerPos = null;
 
     function ensure() {
@@ -932,6 +939,7 @@ export function createMaker(api) {
                 <div class="atm-tabs" role="tablist" aria-label="Разделы мейкера">
                     <button type="button" class="atm-tab on" role="tab" aria-selected="true" data-atm-tab="scene">Сцена</button>
                     <button type="button" class="atm-tab" role="tab" aria-selected="false" data-atm-tab="fx">Эффекты</button>
+                    <button type="button" class="atm-tab" role="tab" aria-selected="false" data-atm-tab="sound">Звук</button>
                     <button type="button" class="atm-tab" role="tab" aria-selected="false" data-atm-tab="my">Свои</button>
                 </div>
                 <div class="atm-body">
@@ -1007,6 +1015,23 @@ export function createMaker(api) {
                             <section class="atm-libwrap">
                                 <div class="atm-colhead">Библиотека эффектов <span class="atm-hint">клик по плитке — добавить</span></div>
                                 <div class="atm-lib" data-atm-lib></div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <div class="atm-pane" data-atm-pane="sound" hidden>
+                        <div class="atm-pane-bar">
+                            <span class="atm-pane-note">Звук сцены: нажми на плитку — он зазвучит в предпросмотре</span>
+                            <button type="button" class="atm-reset-btn" data-atm-reset="sound" title="Убрать все звуки из сцены; настройки сцены и эффекты не изменятся">↺ Сбросить звуки</button>
+                        </div>
+                        <div class="atm-fx-layout">
+                            <aside class="atm-side">
+                                <div class="atm-colhead">В сцене <span class="atm-count" data-atm-snd-count></span></div>
+                                <div class="atm-snd-list" data-atm-snd-active></div>
+                            </aside>
+                            <section class="atm-libwrap">
+                                <div class="atm-colhead">Библиотека звуков <span class="atm-hint">клик по плитке — включить или убрать</span></div>
+                                <div class="atm-lib" data-atm-snd-lib></div>
                             </section>
                         </div>
                     </div>
@@ -1167,8 +1192,60 @@ export function createMaker(api) {
         }).join('');
     }
 
+    function renderSounds() {
+        const activeHost = card?.querySelector('[data-atm-snd-active]');
+        const libHost = card?.querySelector('[data-atm-snd-lib]');
+        if (!activeHost || !libHost || !draft) return;
+        draft.sounds = sanitizeSounds(draft.sounds);
+        const list = draft.sounds;
+        const cnt = card.querySelector('[data-atm-snd-count]');
+        if (cnt) cnt.textContent = `${list.length} / ${MAX_SOUNDS}`;
+
+        activeHost.innerHTML = list.length
+            ? list.map((s) => {
+                  const meta = SOUND_BY_ID.get(s.id) || { name: s.id, icon: '♪' };
+                  const pct = Math.round(s.volume * 100);
+                  return `<div class="atm-snd-row" data-atm-snd-row="${esc(s.id)}">` +
+                      `<span class="atm-snd-ico">${esc(meta.icon)}</span>` +
+                      `<div class="atm-snd-main">` +
+                      `<div class="atm-snd-top"><span class="atm-snd-name">${esc(meta.name)}</span><b class="atm-snd-val" data-atm-snd-out="${esc(s.id)}">${pct}%</b></div>` +
+                      `<input type="range" min="0" max="100" step="1" value="${pct}" data-atm-snd-vol="${esc(s.id)}" aria-label="Громкость: ${esc(meta.name)}">` +
+                      `</div>` +
+                      `<button type="button" class="atm-mini" data-atm-snd-del="${esc(s.id)}" title="Убрать звук">✕</button>` +
+                      `</div>`;
+              }).join('')
+            : `<div class="atm-empty">Пока тихо. Добавь звук из библиотеки справа — он сразу зазвучит в предпросмотре, если звук не выключен в микшере.</div>`;
+
+        const active = new Set(list.map((s) => s.id));
+        const full = list.length >= MAX_SOUNDS;
+        libHost.innerHTML = SOUND_GROUPS.map(([g, label]) => {
+            const items = SOUNDS.filter((s) => s.group === g);
+            if (!items.length) return '';
+            const open = openSoundGroups.has(g) || items.some((s) => active.has(s.id));
+            const tiles = items.map((s) => {
+                const on = active.has(s.id);
+                return `<button type="button" class="atm-tile atm-snd-tile${on ? ' on' : ''}" data-atm-snd="${esc(s.id)}" title="${esc(s.desc || s.name)}" aria-pressed="${on ? 'true' : 'false'}"${!on && full ? ' disabled' : ''}>` +
+                    `<span class="atm-tile-ico">${esc(s.icon)}</span>` +
+                    `<span class="atm-tile-label">${esc(s.name)}</span>` +
+                    `</button>`;
+            }).join('');
+            return `<details class="atm-group" data-atm-snd-group="${esc(g)}"${open ? ' open' : ''}>` +
+                `<summary class="atm-group-head"><span class="atm-group-name">${esc(label)}</span>` +
+                `<span class="atm-group-count">${items.length}</span></summary>` +
+                `<div class="atm-tile-grid atm-fx-grid atm-snd-grid">${tiles}</div></details>`;
+        }).join('');
+        libHost.querySelectorAll('details.atm-group').forEach((d) => {
+            d.addEventListener('toggle', () => {
+                const g = d.dataset.atmSndGroup;
+                if (!g) return;
+                if (d.open) openSoundGroups.add(g);
+                else openSoundGroups.delete(g);
+            });
+        });
+    }
+
     function setTab(tab) {
-        activeTab = tab === 'fx' || tab === 'my' ? tab : 'scene';
+        activeTab = tab === 'fx' || tab === 'my' || tab === 'sound' ? tab : 'scene';
         if (!card) return;
         card.querySelectorAll('[data-atm-tab]').forEach((b) => {
             const on = b.dataset.atmTab === activeTab;
@@ -1181,6 +1258,7 @@ export function createMaker(api) {
         const body = card.querySelector('.atm-body');
         if (body) body.scrollTop = 0;
         if (activeTab === 'fx') renderLibrary();
+        if (activeTab === 'sound') renderSounds();
         if (activeTab === 'my') renderCustom();
         requestAnimationFrame(() => { if (opened) applyMakerPos(); });
     }
@@ -1258,12 +1336,14 @@ export function createMaker(api) {
         if (!draft) return;
         const id = draft.id;
         const layers = draft.layers;
+        const sounds = draft.sounds;
         const fresh = blankDraft();
         delete fresh.layers;
-        Object.assign(draft, fresh, { id, layers });
+        delete fresh.sounds;
+        Object.assign(draft, fresh, { id, layers, sounds });
         refreshBackgroundFields();
         schedulePreview();
-        setStatus('Настройки вкладки «Сцена» сброшены — эффекты не тронуты');
+        setStatus('Настройки вкладки «Сцена» сброшены — эффекты и звук не тронуты');
     }
 
     function resetFxTab() {
@@ -1271,7 +1351,15 @@ export function createMaker(api) {
         draft.layers = [];
         renderLayers();
         schedulePreview();
-        setStatus('Все эффекты убраны — настройки сцены не тронуты');
+        setStatus('Все эффекты убраны — сцена и звук не тронуты');
+    }
+
+    function resetSoundsTab() {
+        if (!draft) return;
+        draft.sounds = [];
+        renderSounds();
+        schedulePreview();
+        setStatus('Все звуки убраны — сцена и эффекты не тронуты');
     }
 
     function closeIconPop() {
@@ -1458,6 +1546,19 @@ export function createMaker(api) {
             return;
         }
 
+        /* громкость звука в списке «В сцене» */
+        const sndVol = tel.closest?.('[data-atm-snd-vol]');
+        if (sndVol) {
+            const id = sndVol.dataset.atmSndVol;
+            const s = (draft.sounds || []).find((x) => x.id === id);
+            if (!s) return;
+            s.volume = clamp(Number(sndVol.value) / 100, 0, 1);
+            const out = card.querySelector(`[data-atm-snd-out="${id}"]`);
+            if (out) out.textContent = Math.round(s.volume * 100) + '%';
+            schedulePreview();
+            return;
+        }
+
         /* поля фона и названия */
         const m = tel.closest?.('[data-m]');
         if (m && card.contains(m)) {
@@ -1561,7 +1662,8 @@ export function createMaker(api) {
 
         const resetBtn = e.target.closest?.('[data-atm-reset]');
         if (resetBtn) {
-            if (resetBtn.dataset.atmReset === 'fx') resetFxTab();
+            if (resetBtn.dataset.atmReset === 'sound') resetSoundsTab();
+            else if (resetBtn.dataset.atmReset === 'fx') resetFxTab();
             else resetSceneTab();
             return;
         }
@@ -1589,6 +1691,36 @@ export function createMaker(api) {
         if (ovBtn) {
             draft.overlay.id = ovBtn.dataset.atmOv || '';
             refreshSceneTiles();
+            schedulePreview();
+            return;
+        }
+        const sndDel = e.target.closest?.('[data-atm-snd-del]');
+        if (sndDel) {
+            const id = sndDel.dataset.atmSndDel;
+            draft.sounds = (draft.sounds || []).filter((s) => s.id !== id);
+            renderSounds();
+            schedulePreview();
+            setStatus('Звук убран из сцены');
+            return;
+        }
+        const sndBtn = e.target.closest?.('[data-atm-snd]');
+        if (sndBtn) {
+            const id = sndBtn.dataset.atmSnd;
+            const meta = SOUND_BY_ID.get(id);
+            if (!meta) return;
+            draft.sounds = sanitizeSounds(draft.sounds);
+            const has = draft.sounds.some((s) => s.id === id);
+            if (has) {
+                draft.sounds = draft.sounds.filter((s) => s.id !== id);
+                setStatus(`Звук «${meta.name}» убран`);
+            } else if (draft.sounds.length >= MAX_SOUNDS) {
+                setStatus(`Не больше ${MAX_SOUNDS} звуков в одной сцене`);
+                return;
+            } else {
+                draft.sounds.push({ id, volume: meta.volume ?? 0.5 });
+                setStatus(`Звук «${meta.name}» добавлен — слышно в предпросмотре`);
+            }
+            renderSounds();
             schedulePreview();
             return;
         }
@@ -1739,7 +1871,7 @@ export function createMaker(api) {
         setCollapsed(false);
         refreshBackgroundFields();
         renderLayers();
-        setTab('scene');
+        setTab(opts.tab === 'sound' ? 'sound' : 'scene');
         renderCustom();
         const status = card.querySelector('[data-atm-status]');
         if (status) status.textContent = 'Живой предпросмотр — сцена на фоне меняется сразу';

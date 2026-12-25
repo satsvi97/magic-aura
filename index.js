@@ -4,11 +4,12 @@
  * Идея: сцена = небо (CSS) + частицы (canvas) + грейд (заливка/виньетка/зерно).
  * Ничего не переписывает сообщения, не лезет в промпт и не требует API.
  */
-import { Engine } from './src/engine.js';
+import { Engine, clamp } from './src/engine.js';
 import { SCENES, SCENE_BY_ID, findScene, matchScene, OFF_RE } from './src/scenes.js';
 import { createUI } from './src/ui.js';
 import { createMaker, sanitizeCustomScene } from './src/maker.js';
 import { readPanelState, deriveAtmosphere, panelKey, auraHint } from './src/scenepanel.js';
+import { createSoundEngine, sanitizeSounds, SOUND_BY_ID } from './src/sound.js';
 
 const STORE = 'atmos';
 
@@ -29,6 +30,11 @@ const DEFAULTS = {
     parallax: true,
     interactive: true,
     dayCycle: true,
+    /* Звук: общий выключатель, мастер-громкость и персональные громкости
+       звуков по сценам: { [sceneId]: { rain: 0.4, ... } }. */
+    soundOn: true,
+    soundVolume: 0.7,
+    soundMix: {},
     /* auto — движок сам подбирает профиль по стоимости кадра */
     quality: 'auto',
     /* свои сцены, собранные в мейкере: [{ id, name, icon, sky, grade, layers, keywords }] */
@@ -158,8 +164,9 @@ function rememberChat() {
 /* ---------- движок и интерфейс ---------- */
 
 const engine = new Engine();
+const sound = createSoundEngine();
 
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -209,6 +216,73 @@ function previewScene(scene) {
     engine.setOff(false);
     engine.setLook(settings.look);
     engine.setScene({ ...scene, id: 'custom_preview' });
+    /* звук черновика слушаем сразу, но в сохранённые громкости микшера не пишем */
+    applySounds(scene, true);
+}
+
+/* ---------- звук ---------- */
+
+/** Звуки сцены с учётом громкостей, выставленных в микшере. */
+function soundLayersFor(scene) {
+    if (!scene) return [];
+    const base = sanitizeSounds(scene.sounds);
+    const mix = settings.soundMix && typeof settings.soundMix === 'object' ? settings.soundMix[scene.id] : null;
+    if (!mix || typeof mix !== 'object') return base;
+    return base.map((s) => {
+        const ov = Number(mix[s.id]);
+        return Number.isFinite(ov) ? { ...s, volume: clamp(ov, 0, 1) } : s;
+    });
+}
+
+/** Применить звук сцены к движку. preview=true — временный черновик мейкера. */
+function applySounds(scene, preview = false) {
+    sound.setEnabled(settings.soundOn !== false);
+    sound.setMasterVolume(Number(settings.soundVolume ?? 0.7));
+    sound.setScene(scene ? (preview ? sanitizeSounds(scene.sounds) : soundLayersFor(scene)) : []);
+}
+
+/** Состояние для микшера в UI: активные звуки текущей сцены и их громкость. */
+function soundUiState() {
+    const scene = settings.enabled && settings.scene ? SCENE_BY_ID.get(settings.scene) : null;
+    const layers = scene ? soundLayersFor(scene) : [];
+    return {
+        on: settings.soundOn !== false,
+        volume: Number(settings.soundVolume ?? 0.7),
+        sceneName: scene?.name || '',
+        layers: layers.map((s) => {
+            const meta = SOUND_BY_ID.get(s.id);
+            return { id: s.id, name: meta?.name || s.id, icon: meta?.icon || '♪', volume: s.volume };
+        }),
+    };
+}
+
+function setSoundOn(on) {
+    settings.soundOn = !!on;
+    persist();
+    sound.setEnabled(settings.soundOn);
+    if (settings.soundOn) sound.unlock();
+    ui.refresh();
+}
+
+function setSoundMaster(v) {
+    const val = Number(clamp(Number(v) || 0, 0, 1).toFixed(3));
+    settings.soundVolume = val;
+    persist();
+    sound.setMasterVolume(val);
+}
+
+function setSoundLayerVolume(id, v) {
+    const scene = settings.scene ? SCENE_BY_ID.get(settings.scene) : null;
+    if (!scene) return;
+    const base = sanitizeSounds(scene.sounds);
+    if (!base.some((s) => s.id === id)) return;
+    const val = Number(clamp(Number(v) || 0, 0, 1).toFixed(3));
+    if (!settings.soundMix || typeof settings.soundMix !== 'object') settings.soundMix = {};
+    const cur = settings.soundMix[scene.id] && typeof settings.soundMix[scene.id] === 'object' ? { ...settings.soundMix[scene.id] } : {};
+    cur[id] = val;
+    settings.soundMix[scene.id] = cur;
+    sound.setLayerVolume(id, val);
+    persist();
 }
 
 function saveCustomScene(scene, opts = {}) {
@@ -298,6 +372,10 @@ const ui = createUI({
     exportScene: (id) => exportCustomScene(id),
     importScenes: (data) => importCustomScenes(data),
     panelNote: () => panelNoteText(),
+    getSoundMix: () => soundUiState(),
+    setSoundOn: (on) => setSoundOn(on),
+    setSoundMaster: (v) => setSoundMaster(v),
+    setSoundLayerVolume: (id, v) => setSoundLayerVolume(id, v),
     patch: (key, value) => {
         settings[key] = value;
         persist();
@@ -401,6 +479,8 @@ function applyScene(id, opts = {}) {
         engine.setOff(true);
         engine.scene = null;
     }
+
+    applySounds(settings.enabled && scene ? scene : null);
 
     if (opts.save !== false) {
         rememberChat();
@@ -509,6 +589,8 @@ function apiState() {
         qualityLevel: engine.profileName(),
         panel: Boolean(readPanelState(chatMeta())),
         customScenes: (settings.customScenes || []).map((s) => ({ id: s.id, name: s.name })),
+        soundOn: settings.soundOn !== false,
+        soundVolume: Number(settings.soundVolume ?? 0.7),
     };
 }
 
@@ -563,6 +645,18 @@ const api = {
     /* Открыть быстрый выбор сцены у кнопки в углу. */
     open() {
         ui.togglePop(true);
+    },
+    /* Звук: пригодится для отладки, автоматизации и соседних расширений. */
+    getSoundState() {
+        return { ...sound.getState(), on: settings.soundOn !== false };
+    },
+    setSoundOn(on) {
+        setSoundOn(on);
+        return settings.soundOn;
+    },
+    setSoundVolume(v) {
+        setSoundMaster(v);
+        return settings.soundVolume;
     },
 };
 
@@ -775,6 +869,9 @@ async function boot() {
     engine.setParallax(settings.parallax);
     engine.setDayCycle(settings.dayCycle);
     engine.setQuality(settings.quality);
+    sound.attachUnlock();
+    sound.setEnabled(settings.soundOn !== false);
+    sound.setMasterVolume(Number(settings.soundVolume ?? 0.7));
 
     const host = await waitForHost();
     ui.mountPanel(host);
@@ -808,6 +905,7 @@ export function unload() {
     window.removeEventListener('scene-panel:update', onPanelUpdate);
     if (window.MagicAura === api) delete window.MagicAura;
     engine.destroy();
+    sound.destroy();
     maker.hide();
     document.getElementById('atmos-settings')?.remove();
     document.getElementById('atmos-ui')?.remove();

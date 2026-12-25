@@ -942,6 +942,10 @@ export const SCENES = [
             { effect: 'pointlight', params: { color: '255,170,100', x: 0.5, y: 0.98, size: 1.2, alpha: 0.18, flicker: 0.25, speed: 0.6 }, intensity: 0.8 },
             { effect: 'mist', params: { color: '132,88,80' }, intensity: 0.3 },
         ],
+        sounds: [
+            { id: 'crowd', volume: 0.4 },
+            { id: 'clock', volume: 0.24 },
+        ],
         keywords: [
             'театр', 'премьер', 'спектакл', 'пьес', 'занавес', 'портьер', 'подмостк', 'актёр', 'актер',
             'драм', 'оперн', 'theatre', 'theater', 'curtain', 'premiere', 'drama', 'stage play',
@@ -960,6 +964,11 @@ export const SCENES = [
             { effect: 'motes', params: { color: '255,224,170', size: 0.6 }, intensity: 0.6 },
             { effect: 'mist', params: { color: '104,96,170' }, intensity: 0.3 },
             { effect: 'pulse', params: { color: '255,190,120', alpha: 0.045, rate: 0.06, y: 0.72, size: 1.6 }, intensity: 0.6 },
+        ],
+        sounds: [
+            { id: 'musicbox', volume: 0.42 },
+            { id: 'crickets', volume: 0.32 },
+            { id: 'chimes', volume: 0.22 },
         ],
         keywords: [
             'луна-парк', 'лунапарк', 'парк развлечен', 'аттракцион', 'карусел', 'колесо обозрен', 'ярмарк',
@@ -982,6 +991,11 @@ export const SCENES = [
             { effect: 'pulse', params: { color: '172,206,160', alpha: 0.05, rate: 0.06, y: 0.3, size: 1.4 }, intensity: 0.6 },
             { effect: 'mist', params: { color: '80,120,110' }, intensity: 0.3 },
         ],
+        sounds: [
+            { id: 'chimes', volume: 0.32 },
+            { id: 'crowd', volume: 0.28 },
+            { id: 'clock', volume: 0.2 },
+        ],
         keywords: [
             'маскарад', 'венеци', 'маск', 'павлин', 'перья', 'барокко', 'тайн', 'интриг', 'бал-маскарад',
             'masquerade', 'venetian', 'peacock', 'feather', 'baroque', 'masked ball',
@@ -1001,6 +1015,10 @@ export const SCENES = [
             { effect: 'pointlight', params: { color: '255,190,120', x: 0.5, y: 0.96, size: 1.1, alpha: 0.2, flicker: 0.3, speed: 0.8 }, intensity: 0.8 },
             { effect: 'pulse', params: { color: '255,190,130', alpha: 0.05, rate: 0.08, y: 0.55, size: 1.5 }, intensity: 0.6 },
             { effect: 'smoke', params: { color: '140,110,100', count: 6, rise: 0.5, wind: 0.1, alpha: 0.18, x: 0.5, spread: 0.45 }, intensity: 0.5 },
+        ],
+        sounds: [
+            { id: 'carousel', volume: 0.46 },
+            { id: 'crowd', volume: 0.34 },
         ],
         keywords: [
             'цирк', 'циркач', 'клоун', 'акробат', 'шатёр', 'шатер', 'арена', 'манеж', 'представлен',
