@@ -91,6 +91,10 @@ registerSky('ruine', 'radial-gradient(120% 95% at 50% 24%, #363c40 0%, #1a1e21 4
 registerSky('postapocalipse', 'linear-gradient(180deg, #2a2420 0%, #1a1512 46%, #070504 100%)');
 registerSky('rococo', 'radial-gradient(120% 95% at 50% 26%, #3b2a1c 0%, #22160f 48%, #0a0605 100%)');
 registerSky('youkai', 'radial-gradient(120% 95% at 50% 38%, #1b1026 0%, #110a1b 48%, #050308 100%)');
+registerSky('teatr', 'radial-gradient(120% 88% at 50% 100%, #5a281b 0%, #2c1420 46%, #0b0610 100%)');
+registerSky('lunapark', 'radial-gradient(120% 90% at 50% 0%, #1a2244 0%, #10162a 46%, #07070f 100%)');
+registerSky('maskarad', 'radial-gradient(120% 95% at 50% 28%, #1d3a34 0%, #101c20 42%, #070509 100%)');
+registerSky('circus', 'radial-gradient(120% 90% at 50% 96%, #602c1d 0%, #2c1521 44%, #0b0610 100%)');
 
 /* Морозная рамка для сцены «Морозная ночь» — картинка из папки overlays/.
  * Путь строим от модуля, чтобы работало и при установке в third-party. */
@@ -152,6 +156,10 @@ const ORIENT_OVERLAYS = {
     postapocalipse: ['overlay-postapocalipse-pc.webp', 'overlay-postapocalipse-phone.webp'],
     rococo: ['overlay-rococo-pc.webp', 'overlay-rococo-phone.webp'],
     lyckoris: ['overlay-lyckoris-pc.webp', 'overlay-lyckoris-phone.webp'],
+    teatr: ['overlay-teatr-pc.webp', 'overlay-teatr-phone.webp'],
+    lunapark: ['overlay-lunapark-pc.webp', 'overlay-lunapark-phone.webp'],
+    maskarad: ['overlay-maskarad-pc.webp', 'overlay-maskarad-phone.webp'],
+    circus: ['overlay-circus-pc.webp', 'overlay-circus-phone.webp'],
 };
 for (const [id, [pc, phone]] of Object.entries(ORIENT_OVERLAYS)) {
     if (typeof document !== 'undefined') {
@@ -917,6 +925,86 @@ export const SCENES = [
             'адская девочка', 'адская', 'ёкай', 'ёкаи', 'екай', 'екаи', 'япон', 'демон', 'демонологи',
             'ликорис', 'ликорисы', 'хиганбана', 'красная лилия', 'дух', 'духи', 'проклят', 'юкай', 'юреи',
             'youkai', 'yokai', 'japanese', 'demon', 'lycoris', 'higanbana', 'spirit',
+        ],
+    },
+    {
+        id: 'teatr',
+        name: 'Театр',
+        icon: '🎭',
+        sky: ['teatr', { id: 'overlay-teatr', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.06, tint: 'rgba(128,48,24,.16)' },
+        layers: [
+            { effect: 'dustlight', params: { color: '255,214,158', size: 0.9, reach: 230 }, intensity: 0.8 },
+            { effect: 'rays', params: { color: '255,226,176', count: 4, strength: 0.9 }, intensity: 0.6 },
+            { effect: 'bokeh', params: { colors: ['255,214,150', '255,178,110', '255,236,190'], count: 16, size: 1.05 }, intensity: 0.65 },
+            { effect: 'motes', params: { color: '255,222,170', size: 0.65 }, intensity: 0.7 },
+            { effect: 'embers', params: { color: '255,190,120', size: 0.5 }, intensity: 0.4 },
+            { effect: 'pointlight', params: { color: '255,170,100', x: 0.5, y: 0.98, size: 1.2, alpha: 0.18, flicker: 0.25, speed: 0.6 }, intensity: 0.8 },
+            { effect: 'mist', params: { color: '132,88,80' }, intensity: 0.3 },
+        ],
+        keywords: [
+            'театр', 'премьер', 'спектакл', 'пьес', 'занавес', 'портьер', 'подмостк', 'актёр', 'актер',
+            'драм', 'оперн', 'theatre', 'theater', 'curtain', 'premiere', 'drama', 'stage play',
+        ],
+    },
+    {
+        id: 'lunapark',
+        name: 'Луна-парк',
+        icon: '🎡',
+        sky: ['lunapark', { id: 'overlay-lunapark', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.03, tint: 'rgba(56,32,96,.14)' },
+        layers: [
+            { effect: 'bokeh', params: { colors: ['255,206,130', '255,170,100', '255,236,190', '170,150,255'], count: 18, size: 1.1 }, intensity: 0.8 },
+            { effect: 'fireflies', params: { color: '255,226,150', count: 18 }, intensity: 0.8 },
+            { effect: 'fireworks', params: { colors: ['255,206,130', '255,130,160', '170,150,255', '140,200,255'], rate: 0.35, size: 0.85, burst: 28 }, intensity: 0.55 },
+            { effect: 'motes', params: { color: '255,224,170', size: 0.6 }, intensity: 0.6 },
+            { effect: 'mist', params: { color: '104,96,170' }, intensity: 0.3 },
+            { effect: 'pulse', params: { color: '255,190,120', alpha: 0.045, rate: 0.06, y: 0.72, size: 1.6 }, intensity: 0.6 },
+        ],
+        keywords: [
+            'луна-парк', 'лунапарк', 'парк развлечен', 'аттракцион', 'карусел', 'колесо обозрен', 'ярмарк',
+            'гирлянд', 'флажк', 'amusement park', 'lunapark', 'fairground', 'carnival', 'carousel',
+            'ferris wheel', 'roller coaster',
+        ],
+    },
+    {
+        id: 'maskarad',
+        name: 'Венецианский маскарад',
+        icon: '🦚',
+        sky: ['maskarad', { id: 'overlay-maskarad', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.06, tint: 'rgba(36,86,72,.14)' },
+        layers: [
+            { effect: 'bokeh', params: { colors: ['255,214,150', '150,206,170', '255,190,110', '120,190,170'], count: 16, size: 1.1 }, intensity: 0.75 },
+            { effect: 'dustlight', params: { color: '255,224,170', size: 0.9, reach: 240 }, intensity: 0.7 },
+            { effect: 'motes', params: { color: '255,226,170', size: 0.65 }, intensity: 0.7 },
+            { effect: 'shimmer', params: { color: '255,214,150' }, intensity: 0.45 },
+            { effect: 'eyes', params: { color: '140,230,200', alpha: 0.4 }, intensity: 0.5 },
+            { effect: 'pulse', params: { color: '172,206,160', alpha: 0.05, rate: 0.06, y: 0.3, size: 1.4 }, intensity: 0.6 },
+            { effect: 'mist', params: { color: '80,120,110' }, intensity: 0.3 },
+        ],
+        keywords: [
+            'маскарад', 'венеци', 'маск', 'павлин', 'перья', 'барокко', 'тайн', 'интриг', 'бал-маскарад',
+            'masquerade', 'venetian', 'peacock', 'feather', 'baroque', 'masked ball',
+        ],
+    },
+    {
+        id: 'circus',
+        name: 'Цирк',
+        icon: '🎪',
+        sky: ['circus', { id: 'overlay-circus', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.05, tint: 'rgba(150,50,30,.16)' },
+        layers: [
+            { effect: 'confetti', params: { count: 44 }, intensity: 0.75 },
+            { effect: 'bokeh', params: { colors: ['255,206,130', '255,170,120', '255,236,190', '255,120,110'], count: 16, size: 1.05 }, intensity: 0.7 },
+            { effect: 'dustlight', params: { color: '255,226,180', size: 0.9, reach: 230 }, intensity: 0.7 },
+            { effect: 'motes', params: { color: '255,224,170', size: 0.6 }, intensity: 0.65 },
+            { effect: 'pointlight', params: { color: '255,190,120', x: 0.5, y: 0.96, size: 1.1, alpha: 0.2, flicker: 0.3, speed: 0.8 }, intensity: 0.8 },
+            { effect: 'pulse', params: { color: '255,190,130', alpha: 0.05, rate: 0.08, y: 0.55, size: 1.5 }, intensity: 0.6 },
+            { effect: 'smoke', params: { color: '140,110,100', count: 6, rise: 0.5, wind: 0.1, alpha: 0.18, x: 0.5, spread: 0.45 }, intensity: 0.5 },
+        ],
+        keywords: [
+            'цирк', 'циркач', 'клоун', 'акробат', 'шатёр', 'шатер', 'арена', 'манеж', 'представлен',
+            'дрессировщик', 'circus', 'clown', 'acrobat', 'big top', 'ringmaster',
         ],
     },
 ];

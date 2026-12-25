@@ -498,6 +498,10 @@ const SKY_BASES = [
     ['postapocalipse', 'Постапокалипсис'],
     ['rococo', 'Рококо'],
     ['youkai', 'Адская девочка'],
+    ['teatr', 'Театр'],
+    ['lunapark', 'Луна-парк'],
+    ['maskarad', 'Венецианский маскарад'],
+    ['circus', 'Цирк'],
 ];
 const SKY_EXTRAS = [
     ['', 'нет'],
@@ -536,6 +540,10 @@ const SKY_OVERLAYS = [
     ['overlay-postapocalipse', 'Постапокалипсис'],
     ['overlay-rococo', 'Рококо (бал)'],
     ['overlay-lyckoris', 'Ликорис (адская девочка)'],
+    ['overlay-teatr', 'Театр (бархатный занавес)'],
+    ['overlay-lunapark', 'Луна-парк (гирлянды и флажки)'],
+    ['overlay-maskarad', 'Маскарад (павлин и барокко)'],
+    ['overlay-circus', 'Цирк (полосатый шатёр)'],
     ['frost-frame', 'Морозная рамка'],
 ];
 
