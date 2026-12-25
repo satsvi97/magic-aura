@@ -1843,3 +1843,775 @@
         margin-left: auto;
     }
 }
+
+/* ============================================================
+   Мейкер 2.0: широкое окно, вкладки, плитки, частицы, подпись
+   ============================================================ */
+
+#atmos-maker .atm-card {
+    position: relative;
+    isolation: isolate;
+    width: min(840px, calc(100vw - 28px));
+    max-height: calc(100dvh - 24px);
+    border-radius: 20px;
+}
+
+/* звёздная пыль на фоне карточки — как в Scene Panel */
+#atmos-maker .atm-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+        radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 78% 34%, rgba(232, 195, 150, 0.6) 50%, transparent 100%),
+        radial-gradient(1.2px 1.2px at 43% 68%, rgba(200, 180, 255, 0.7) 50%, transparent 100%),
+        radial-gradient(1px 1px at 61% 88%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 24% 52%, rgba(155, 89, 182, 0.6) 50%, transparent 100%),
+        radial-gradient(1.2px 1.2px at 88% 12%, rgba(184, 184, 255, 0.65) 50%, transparent 100%),
+        radial-gradient(1px 1px at 55% 42%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+    background-size: 170px 170px;
+    animation: atmDust 30s linear infinite;
+}
+
+#atmos-maker .atm-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes atmDust {
+    from { background-position: 0 0; }
+    to { background-position: 0 -170px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #atmos-maker .atm-card::before { animation: none; }
+}
+
+#atmos-maker.collapsed .atm-tabs,
+#atmos-maker.collapsed .atm-sign {
+    display: none;
+}
+
+/* вкладки */
+#atmos-maker .atm-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 0 16px 10px;
+    border-bottom: 1px solid rgba(184, 184, 255, 0.1);
+    flex: 0 0 auto;
+}
+
+#atmos-maker .atm-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 36px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--at-muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#atmos-maker .atm-tab:hover {
+    color: var(--at-gold);
+    background: rgba(184, 184, 255, 0.06);
+}
+
+#atmos-maker .atm-tab.on {
+    color: #fff3dd;
+    border-color: rgba(232, 195, 150, 0.42);
+    background: linear-gradient(160deg, rgba(184, 184, 255, 0.16), rgba(232, 195, 150, 0.1));
+    box-shadow: 0 0 18px rgba(184, 184, 255, 0.08);
+}
+
+/* вкладки-панели */
+#atmos-maker .atm-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#atmos-maker .atm-pane[hidden] {
+    display: none !important;
+}
+
+#atmos-maker .atm-body {
+    padding: 14px 16px 12px;
+    gap: 12px;
+}
+
+#atmos-maker .atm-sec {
+    padding: 11px 12px 12px;
+    border-radius: 14px;
+    gap: 9px;
+}
+
+#atmos-maker .atm-sec-title {
+    font-size: 11.5px;
+}
+
+#atmos-maker .atm-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
+/* плитки */
+#atmos-maker .atm-tile-grid {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+#atmos-maker .atm-sky-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+#atmos-maker .atm-extra-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#atmos-maker .atm-ov-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+#atmos-maker .atm-sky-grid::-webkit-scrollbar,
+#atmos-maker .atm-ov-grid::-webkit-scrollbar,
+#atmos-maker .atm-lib::-webkit-scrollbar {
+    width: 6px;
+}
+
+#atmos-maker .atm-sky-grid::-webkit-scrollbar-thumb,
+#atmos-maker .atm-ov-grid::-webkit-scrollbar-thumb,
+#atmos-maker .atm-lib::-webkit-scrollbar-thumb {
+    background: rgba(184, 184, 255, 0.25);
+    border-radius: 3px;
+}
+
+#atmos-maker .atm-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    min-width: 0;
+    padding: 7px 6px 8px;
+    border: 1px solid rgba(184, 184, 255, 0.12);
+    border-radius: 12px;
+    background: rgba(18, 13, 30, 0.72);
+    color: var(--at-text-2);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+#atmos-maker .atm-tile:hover {
+    border-color: rgba(232, 195, 150, 0.45);
+    background: rgba(30, 22, 52, 0.85);
+    transform: translateY(-1px);
+}
+
+#atmos-maker .atm-tile.on {
+    border-color: rgba(232, 195, 150, 0.68);
+    background: linear-gradient(165deg, rgba(184, 184, 255, 0.17), rgba(232, 195, 150, 0.09));
+    box-shadow: inset 0 0 0 1px rgba(232, 195, 150, 0.2), 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+#atmos-maker .atm-tile:disabled {
+    opacity: 0.42;
+    cursor: default;
+    transform: none;
+}
+
+#atmos-maker .atm-tile-ico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 21px;
+    line-height: 1;
+    background: radial-gradient(120% 120% at 30% 20%, rgba(184, 184, 255, 0.22), rgba(40, 28, 68, 0.9));
+    box-shadow: inset 0 0 0 1px rgba(184, 184, 255, 0.14);
+}
+
+#atmos-maker .atm-tile.on .atm-tile-ico {
+    background: radial-gradient(120% 120% at 30% 20%, rgba(255, 224, 176, 0.28), rgba(52, 36, 82, 0.95));
+}
+
+#atmos-maker .atm-tile-label {
+    display: block;
+    color: var(--at-text-2);
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+#atmos-maker .atm-tile-badge {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--at-gold);
+    color: #1b1224;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+#atmos-maker .atm-sky-tile {
+    align-items: stretch;
+    text-align: left;
+    padding: 5px 5px 6px;
+    gap: 5px;
+}
+
+#atmos-maker .atm-sky-swatch {
+    display: block;
+    width: 100%;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+#atmos-maker .atm-sky-tile .atm-tile-label {
+    padding: 0 2px;
+    font-size: 10.5px;
+}
+
+#atmos-maker .atm-extra-tile {
+    min-height: 82px;
+    justify-content: center;
+}
+
+#atmos-maker .atm-ov-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 4px 4px 5px;
+    border: 1px solid rgba(184, 184, 255, 0.1);
+    border-radius: 10px;
+    background: rgba(15, 11, 24, 0.7);
+    color: var(--at-text-2);
+    font-family: inherit;
+    font-size: 10.5px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+#atmos-maker .atm-ov-tile:hover {
+    border-color: rgba(232, 195, 150, 0.45);
+}
+
+#atmos-maker .atm-ov-tile.on {
+    border-color: rgba(232, 195, 150, 0.8);
+    background: linear-gradient(165deg, rgba(184, 184, 255, 0.14), rgba(232, 195, 150, 0.08));
+    box-shadow: inset 0 0 0 1px rgba(232, 195, 150, 0.2);
+}
+
+#atmos-maker .atm-ov-thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background-color: #0c0914;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+#atmos-maker .atm-ov-none {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--at-muted);
+    font-size: 18px;
+    background: rgba(184, 184, 255, 0.05);
+}
+
+#atmos-maker .atm-ov-tile .atm-tile-label {
+    font-size: 10px;
+    line-height: 1.2;
+    max-height: 2.4em;
+    overflow: hidden;
+}
+
+/* вкладка «Эффекты»: состав слева, библиотека справа */
+#atmos-maker .atm-fx-layout {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+
+#atmos-maker .atm-side,
+#atmos-maker .atm-libwrap {
+    min-width: 0;
+}
+
+#atmos-maker .atm-colhead {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--at-gold);
+}
+
+#atmos-maker .atm-colhead .atm-hint {
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: none;
+}
+
+#atmos-maker .atm-count {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--at-lav);
+}
+
+#atmos-maker .atm-side .atm-layer {
+    background: rgba(18, 14, 30, 0.78);
+    border-radius: 11px;
+}
+
+#atmos-maker .atm-side .atm-layer-head {
+    gap: 5px;
+    padding: 6px 7px;
+    flex-wrap: nowrap;
+}
+
+#atmos-maker .atm-layer-ico {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background: rgba(184, 184, 255, 0.1);
+    font-size: 15px;
+    line-height: 1;
+}
+
+#atmos-maker .atm-layer-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--at-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#atmos-maker .atm-layer-tools {
+    display: inline-flex;
+    gap: 3px;
+    flex: 0 0 auto;
+}
+
+#atmos-maker .atm-side .atm-mini {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    border-radius: 6px;
+}
+
+#atmos-maker .atm-side .atm-layer-body {
+    grid-template-columns: 1fr;
+    gap: 6px 8px;
+    padding: 8px 8px 9px;
+}
+
+#atmos-maker .atm-side .atm-p {
+    font-size: 10.5px;
+}
+
+#atmos-maker .atm-side .atm-empty {
+    padding: 14px 10px;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+#atmos-maker .atm-group {
+    border: 1px solid rgba(184, 184, 255, 0.1);
+    border-radius: 12px;
+    background: rgba(18, 13, 30, 0.55);
+    margin-bottom: 8px;
+    overflow: hidden;
+}
+
+#atmos-maker .atm-group:last-child {
+    margin-bottom: 0;
+}
+
+#atmos-maker .atm-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    list-style: none;
+    cursor: pointer;
+    color: var(--at-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    user-select: none;
+}
+
+#atmos-maker .atm-group-head::-webkit-details-marker {
+    display: none;
+}
+
+#atmos-maker .atm-group-head::after {
+    content: '⌄';
+    margin-left: 6px;
+    color: var(--at-muted);
+    font-size: 13px;
+    line-height: 1;
+    transition: transform 0.18s ease;
+}
+
+#atmos-maker .atm-group[open] .atm-group-head::after {
+    transform: rotate(180deg);
+}
+
+#atmos-maker .atm-group-head:hover {
+    background: rgba(184, 184, 255, 0.05);
+}
+
+#atmos-maker .atm-group-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#atmos-maker .atm-group-ico {
+    font-size: 15px;
+}
+
+#atmos-maker .atm-group-count {
+    margin-left: auto;
+    min-width: 22px;
+    padding: 1px 6px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background: rgba(184, 184, 255, 0.1);
+    color: var(--at-muted);
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+}
+
+#atmos-maker .atm-fx-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 2px 10px 10px;
+}
+
+#atmos-maker .atm-fx-tile {
+    min-height: 86px;
+    justify-content: center;
+}
+
+/* «Свои» */
+#atmos-maker .atm-custom-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#atmos-maker .atm-custom-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--at-line);
+    border-radius: 11px;
+    background: rgba(18, 14, 30, 0.72);
+}
+
+#atmos-maker .atm-custom-ico {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 20px;
+    background: radial-gradient(120% 120% at 30% 20%, rgba(184, 184, 255, 0.22), rgba(40, 28, 68, 0.9));
+}
+
+#atmos-maker .atm-custom-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--at-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#atmos-maker .atm-custom-tools {
+    display: inline-flex;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+/* подпись и версия — как в Scene Panel */
+#atmos-maker .atm-sign {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex: 0 0 auto;
+    padding: 8px 16px 10px;
+    border-top: 1px solid rgba(160, 150, 220, 0.2);
+    background: rgba(13, 9, 20, 0.35);
+    color: rgba(184, 184, 255, 0.55);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+#atmos-maker .atm-credit {
+    text-align: center;
+}
+
+#atmos-maker .atm-version {
+    position: absolute;
+    right: 16px;
+    opacity: 0.5;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--at-lav);
+    user-select: none;
+}
+
+@media (max-width: 860px) {
+    #atmos-maker .atm-fx-layout {
+        grid-template-columns: 1fr;
+    }
+    #atmos-maker .atm-side .atm-layer-body {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    #atmos-maker .atm-card {
+        width: 100%;
+        max-width: none;
+        max-height: 92dvh;
+        border-radius: 18px 18px 0 0;
+    }
+    #atmos-maker .atm-head {
+        padding: 12px 14px 8px;
+    }
+    #atmos-maker .atm-tabs {
+        padding: 0 12px 8px;
+    }
+    #atmos-maker .atm-body {
+        padding: 12px 12px 10px;
+    }
+    #atmos-maker .atm-cols {
+        grid-template-columns: 1fr;
+    }
+    #atmos-maker .atm-sky-grid,
+    #atmos-maker .atm-ov-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        max-height: 36dvh;
+    }
+    #atmos-maker .atm-fx-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    #atmos-maker .atm-sign {
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        font-size: 10px;
+    }
+}
+
+/* --- Мейкер 2.0: перетаскивание, сбросы, счётчик − N + --- */
+#atmos-maker .atm-head {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+#atmos-maker .atm-card.dragging .atm-head {
+    cursor: grabbing;
+}
+
+#atmos-maker .atm-card.dragging {
+    user-select: none;
+}
+
+#atmos-maker .atm-pane-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#atmos-maker .atm-pane-note {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--at-muted);
+}
+
+#atmos-maker .atm-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid rgba(232, 195, 150, 0.3);
+    border-radius: 9px;
+    background: rgba(232, 195, 150, 0.06);
+    color: var(--at-gold);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+#atmos-maker .atm-reset-btn:hover {
+    border-color: var(--at-gold);
+    background: rgba(232, 195, 150, 0.14);
+    color: #fff3dd;
+}
+
+#atmos-maker .atm-sec-note {
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: var(--at-muted);
+}
+
+/* плитка эффекта: кликабельная часть + счётчик под ней */
+#atmos-maker .atm-fx-tile {
+    padding: 0;
+    justify-content: flex-start;
+    cursor: default;
+}
+
+#atmos-maker .atm-fx-hit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 1 1 auto;
+    width: 100%;
+    padding: 9px 6px 9px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+}
+
+#atmos-maker .atm-fx-hit:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+#atmos-maker .atm-fx-tile.has-count .atm-fx-hit {
+    padding-bottom: 4px;
+}
+
+#atmos-maker .atm-fx-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 1px 6px 7px;
+}
+
+#atmos-maker .atm-fx-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(232, 195, 150, 0.38);
+    border-radius: 7px;
+    background: rgba(232, 195, 150, 0.08);
+    color: var(--at-gold);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+#atmos-maker .atm-fx-step:hover {
+    background: rgba(232, 195, 150, 0.2);
+    border-color: var(--at-gold);
+    color: #fff3dd;
+}
+
+#atmos-maker .atm-fx-step:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+#atmos-maker .atm-fx-n {
+    min-width: 16px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff3dd;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+    #atmos-maker .atm-head {
+        cursor: default;
+        touch-action: auto;
+    }
+}

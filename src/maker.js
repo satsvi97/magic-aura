@@ -27,6 +27,27 @@ const GROUP_LABEL = {
     ambient: 'Атмосфера',
 };
 const GROUP_ORDER = ['precip', 'sky', 'light', 'particles', 'magic', 'air', 'water', 'ground', 'ambient'];
+const GROUP_ICON = { precip: '🌧', sky: '🌌', light: '💡', particles: '✨', magic: '🪄', air: '🌫', water: '🌊', ground: '🏔', ambient: '🎭' };
+const OVERLAY_BLENDS = [
+    ['normal', 'обычный (normal)'],
+    ['multiply', 'умножение (multiply)'],
+    ['screen', 'экран / свечение (screen)'],
+    ['overlay', 'перекрытие (overlay)'],
+    ['soft-light', 'мягкий свет (soft-light)'],
+    ['hard-light', 'жёсткий свет (hard-light)'],
+    ['lighten', 'осветление (lighten)'],
+    ['darken', 'затемнение (darken)'],
+    ['color-dodge', 'высветление (color-dodge)'],
+    ['color-burn', 'выжигание (color-burn)'],
+    ['difference', 'разница (difference)'],
+    ['exclusion', 'исключение (exclusion)'],
+    ['hue', 'цветовой тон (hue)'],
+    ['saturation', 'насыщенность (saturation)'],
+    ['color', 'цвет (color)'],
+    ['luminosity', 'яркость (luminosity)'],
+];
+const OVERLAY_BLEND_IDS = new Set(OVERLAY_BLENDS.map(([id]) => id));
+const safeOverlayBlend = (v) => (OVERLAY_BLEND_IDS.has(v) ? v : 'screen');
 
 const color = (key, label, def, extra = {}) => ({ key, label, type: 'color', def, ...extra });
 const range = (key, label, min, max, step, def) => ({ key, label, type: 'range', min, max, step, def });
@@ -712,7 +733,7 @@ export function sceneToDraft(scene) {
         overlay: {
             id: ov && OVERLAY_IDS.has(ov.id) ? ov.id : '',
             opacity: ov && ov.opacity != null ? clamp(Number(ov.opacity), 0, 1) : 0.6,
-            blend: ov?.blend === 'normal' ? 'normal' : 'screen',
+            blend: safeOverlayBlend(ov?.blend),
         },
         grade: {
             shade: clamp(Number(scene?.grade?.shade ?? 1), 0, 2),
@@ -739,7 +760,7 @@ export function draftToScene(draft, idOverride) {
             id: draft.overlay.id,
             opacity: Number(clamp(Number(draft.overlay.opacity ?? 0.6), 0, 1).toFixed(3)),
             overlay: true,
-            blend: draft.overlay.blend === 'normal' ? 'normal' : 'screen',
+            blend: safeOverlayBlend(draft.overlay.blend),
         });
     }
 
@@ -784,7 +805,7 @@ export function sanitizeCustomScene(input) {
                 id,
                 opacity: Number(clamp(Number(l.opacity ?? 1), 0, 1).toFixed(3)),
                 overlay: true,
-                blend: l.blend === 'normal' ? 'normal' : 'screen',
+                blend: safeOverlayBlend(l.blend),
             });
         } else if (l && typeof l === 'object' && l.opacity != null) {
             sky.push({ id, opacity: Number(clamp(Number(l.opacity), 0, 1).toFixed(3)) });
@@ -868,6 +889,9 @@ export function createMaker(api) {
     let draft = null;
     let opened = false;
     let previewTimer = 0;
+    let activeTab = 'scene';
+    const openGroups = new Set(['precip']);
+    let makerPos = null;
 
     function ensure() {
         if (wrap) return;
@@ -884,55 +908,94 @@ export function createMaker(api) {
                         <button type="button" class="atm-x" data-m-act="cancel" title="Закрыть">✕</button>
                     </div>
                 </div>
+                <div class="atm-tabs" role="tablist" aria-label="Разделы мейкера">
+                    <button type="button" class="atm-tab on" role="tab" aria-selected="true" data-atm-tab="scene">Сцена</button>
+                    <button type="button" class="atm-tab" role="tab" aria-selected="false" data-atm-tab="fx">Эффекты</button>
+                    <button type="button" class="atm-tab" role="tab" aria-selected="false" data-atm-tab="my">Свои</button>
+                </div>
                 <div class="atm-body">
-                    <section class="atm-sec">
-                        <div class="atm-sec-title">Название</div>
-                        <div class="atm-row">
-                            <div class="atm-field atm-ico">
-                                <span>Иконка</span>
-                                <button type="button" class="atm-ico-btn" data-atm-ico-toggle aria-haspopup="true" aria-expanded="false" title="Выбрать иконку из списка">
-                                    <span class="atm-ico-view" data-atm-ico-view>✨</span><span class="atm-caret">▾</span>
-                                </button>
-                                <div class="atm-ico-pop" data-atm-ico-pop hidden>
-                                    <div class="atm-ico-grid" data-atm-ico-grid></div>
-                                    <label class="atm-ico-custom"><span>или свой символ</span>
-                                        <input type="text" data-atm-ico-custom maxlength="8" autocomplete="off" placeholder="любой эмодзи">
-                                    </label>
+                    <div class="atm-pane" data-atm-pane="scene">
+                        <div class="atm-pane-bar">
+                            <span class="atm-pane-note">Основа сцены: небо, свет, рамка и грейд</span>
+                            <button type="button" class="atm-reset-btn" data-atm-reset="scene" title="Сбросить настройки вкладки «Сцена»; эффекты не тронутся">↺ Сбросить сцену</button>
+                        </div>
+                        <section class="atm-sec">
+                            <div class="atm-sec-title">Название</div>
+                            <div class="atm-row">
+                                <div class="atm-field atm-ico">
+                                    <span>Иконка</span>
+                                    <button type="button" class="atm-ico-btn" data-atm-ico-toggle aria-haspopup="true" aria-expanded="false" title="Выбрать иконку из списка">
+                                        <span class="atm-ico-view" data-atm-ico-view>✨</span><span class="atm-caret">▾</span>
+                                    </button>
+                                    <div class="atm-ico-pop" data-atm-ico-pop hidden>
+                                        <div class="atm-ico-grid" data-atm-ico-grid></div>
+                                        <label class="atm-ico-custom"><span>или свой символ</span>
+                                            <input type="text" data-atm-ico-custom maxlength="8" autocomplete="off" placeholder="любой эмодзи">
+                                        </label>
+                                    </div>
                                 </div>
+                                <label class="atm-field atm-grow"><span>Название</span><input type="text" data-m="name" maxlength="60" placeholder="Моя сцена" autocomplete="off"></label>
                             </div>
-                            <label class="atm-field atm-grow"><span>Название</span><input type="text" data-m="name" maxlength="60" placeholder="Моя сцена" autocomplete="off"></label>
-                        </div>
-                        <label class="atm-field"><span>Слова для Scene Panel и реакции на текст (через запятую)</span><input type="text" data-m="keywords" placeholder="таверна, камин, tavern" autocomplete="off"></label>
-                    </section>
+                            <label class="atm-field"><span>Слова для Scene Panel и реакции на текст (через запятую)</span><input type="text" data-m="keywords" placeholder="таверна, камин, tavern" autocomplete="off"></label>
+                        </section>
 
-                    <section class="atm-sec">
-                        <div class="atm-sec-title">Фон и свет</div>
-                        <div class="atm-grid2">
-                            <label class="atm-field"><span>Небо</span><select data-m="sky"></select></label>
-                            <label class="atm-field"><span>Доп. слой</span><select data-m="skyExtra.id"></select></label>
-                            <label class="atm-field"><span>Сила доп. слоя</span><div class="atm-rng"><input type="range" data-m="skyExtra.opacity" min="0" max="1" step="0.01"><b data-out-for="skyExtra.opacity"></b></div></label>
-                            <label class="atm-field"><span>Оверлей-рамка</span><select data-m="overlay.id"></select></label>
-                            <label class="atm-field"><span>Сила оверлея</span><div class="atm-rng"><input type="range" data-m="overlay.opacity" min="0" max="1" step="0.01"><b data-out-for="overlay.opacity"></b></div></label>
-                            <label class="atm-field"><span>Режим оверлея</span>
-                                <select data-m="overlay.blend">
-                                    <option value="screen">свечение (screen)</option>
-                                    <option value="normal">обычный (normal)</option>
-                                </select>
-                            </label>
-                        </div>
-                        <div class="atm-grid2">
-                            <label class="atm-field"><span>Затемнение (множитель)</span><div class="atm-rng"><input type="range" data-m="grade.shade" min="0" max="2" step="0.05"><b data-out-for="grade.shade"></b></div></label>
-                            <label class="atm-field"><span>Цветовой налёт</span><div class="atm-rng atm-rng-color"><input type="color" data-m="grade.tint"><input type="range" data-m="grade.tintOp" min="0" max="1" step="0.01"><b data-out-for="grade.tintOp"></b></div></label>
-                        </div>
-                    </section>
+                        <section class="atm-sec">
+                            <div class="atm-sec-title">Небо <span class="atm-hint">нажми на карточку — она станет фоном</span></div>
+                            <div class="atm-tile-grid atm-sky-grid" data-atm-sky></div>
+                        </section>
 
-                    <section class="atm-sec">
-                        <div class="atm-sec-title">Слои <span class="atm-hint">сверху вниз: небо → грейд → эффекты</span></div>
-                        <div class="atm-layers" data-atm-layers></div>
-                        <div class="atm-add-row">
-                            <select data-atm-add aria-label="Добавить слой"></select>
+                        <div class="atm-cols">
+                            <section class="atm-sec">
+                                <div class="atm-sec-title">Доп. слой <span class="atm-hint">свет поверх неба</span></div>
+                                <div class="atm-sec-note">Статичная подсветка неба: луна, свечение горизонта или тёплый ореол. Это не частицы — анимации и эффекты живут во вкладке «Эффекты».</div>
+                                <div class="atm-tile-grid atm-extra-grid" data-atm-extra></div>
+                                <label class="atm-field"><span>Сила доп. слоя</span><div class="atm-rng"><input type="range" data-m="skyExtra.opacity" min="0" max="1" step="0.01"><b data-out-for="skyExtra.opacity"></b></div></label>
+                            </section>
+                            <section class="atm-sec">
+                                <div class="atm-sec-title">Грейд</div>
+                                <label class="atm-field"><span>Затемнение (множитель)</span><div class="atm-rng"><input type="range" data-m="grade.shade" min="0" max="2" step="0.05"><b data-out-for="grade.shade"></b></div></label>
+                                <label class="atm-field"><span>Цветовой налёт</span><div class="atm-rng atm-rng-color"><input type="color" data-m="grade.tint"><input type="range" data-m="grade.tintOp" min="0" max="1" step="0.01"><b data-out-for="grade.tintOp"></b></div></label>
+                            </section>
                         </div>
-                    </section>
+
+                        <section class="atm-sec">
+                            <div class="atm-sec-title">Оверлей-рамка <span class="atm-hint">вторая картинка подберётся под телефон сама</span></div>
+                            <div class="atm-ov-grid" data-atm-overlays></div>
+                            <div class="atm-grid2">
+                                <label class="atm-field"><span>Сила оверлея</span><div class="atm-rng"><input type="range" data-m="overlay.opacity" min="0" max="1" step="0.01"><b data-out-for="overlay.opacity"></b></div></label>
+                                <label class="atm-field"><span>Режим оверлея</span>
+                                    <select data-m="overlay.blend">
+                                        <option value="screen">свечение (screen)</option>
+                                        <option value="normal">обычный (normal)</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="atm-pane" data-atm-pane="fx" hidden>
+                        <div class="atm-pane-bar">
+                            <span class="atm-pane-note">Эффекты: нажимай на плитки, счётчик − N + меняет количество</span>
+                            <button type="button" class="atm-reset-btn" data-atm-reset="fx" title="Убрать все эффекты из сцены; настройки вкладки «Сцена» не изменятся">↺ Сбросить эффекты</button>
+                        </div>
+                        <div class="atm-fx-layout">
+                            <aside class="atm-side">
+                                <div class="atm-colhead">В сцене <span class="atm-count" data-atm-count></span></div>
+                                <div class="atm-layers" data-atm-layers></div>
+                            </aside>
+                            <section class="atm-libwrap">
+                                <div class="atm-colhead">Библиотека эффектов <span class="atm-hint">клик по плитке — добавить</span></div>
+                                <div class="atm-lib" data-atm-lib></div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <div class="atm-pane" data-atm-pane="my" hidden>
+                        <section class="atm-sec">
+                            <div class="atm-sec-title">Мои сцены</div>
+                            <div class="atm-custom-list" data-atm-custom></div>
+                        </section>
+                    </div>
                 </div>
                 <div class="atm-foot">
                     <span class="atm-status" data-atm-status>Живой предпросмотр — сцена на фоне меняется сразу</span>
@@ -941,15 +1004,20 @@ export function createMaker(api) {
                         <button type="button" class="atm-btn atm-btn-gold" data-m-act="save">Сохранить</button>
                     </div>
                 </div>
+                <div class="atm-sign">
+                    <div class="atm-credit">by ✦ Selena's Tavern ✦</div>
+                    <div class="atm-version" data-atm-version></div>
+                </div>
             </div>
         `;
         document.body.appendChild(wrap);
         card = wrap.querySelector('.atm-card');
 
-        card.querySelector('[data-m="sky"]').innerHTML = SKY_BASES.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('');
-        card.querySelector('[data-m="skyExtra.id"]').innerHTML = SKY_EXTRAS.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('');
-        card.querySelector('[data-m="overlay.id"]').innerHTML = SKY_OVERLAYS.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('');
-        card.querySelector('[data-atm-add]').innerHTML = `<option value="">＋ добавить слой…</option>${effectOptionsHtml(null)}`;
+        buildSceneTiles();
+        const blendSel = card.querySelector('[data-m="overlay.blend"]');
+        if (blendSel) blendSel.innerHTML = OVERLAY_BLENDS.map(([id, label]) => `<option value="${id}">${esc(label)}</option>`).join('');
+        const verEl = card.querySelector('[data-atm-version]');
+        if (verEl) verEl.textContent = 'v' + (api.version || '');
         card.querySelector('[data-atm-ico-grid]').innerHTML = ICON_GROUPS.map(
             (g) =>
                 `<div class="atm-ico-cat">${esc(g.label)}</div><div class="atm-ico-row">` +
@@ -962,6 +1030,227 @@ export function createMaker(api) {
         card.addEventListener('click', onClick);
         document.addEventListener('keydown', onKey);
         document.addEventListener('pointerdown', onDocDown);
+        card.querySelector('.atm-head')?.addEventListener('pointerdown', onHeadPointerDown);
+        window.addEventListener('resize', onWinResize);
+    }
+
+    function styleEsc(css) {
+        return String(css || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    }
+
+    function buildSceneTiles() {
+        const skyHost = card.querySelector('[data-atm-sky]');
+        if (skyHost) {
+            skyHost.innerHTML = SKY_BASES.map(([id, label]) =>
+                `<button type="button" class="atm-tile atm-sky-tile" data-atm-sky="${esc(id)}" title="${esc(label)}">` +
+                `<span class="atm-sky-swatch" style="background:${styleEsc(skyCss(id))}"></span>` +
+                `<span class="atm-tile-label">${esc(label)}</span></button>`).join('');
+        }
+        const exHost = card.querySelector('[data-atm-extra]');
+        if (exHost) {
+            const extraIcons = { '': '∅', moon: '🌙', 'abyss-glow': '🌅', candlelight: '🕯' };
+            exHost.innerHTML = SKY_EXTRAS.map(([id, label]) =>
+                `<button type="button" class="atm-tile atm-extra-tile" data-atm-extra="${esc(id)}" title="${esc(label)}">` +
+                `<span class="atm-tile-ico">${extraIcons[id] || '✦'}</span><span class="atm-tile-label">${esc(label)}</span></button>`).join('');
+        }
+        const ovHost = card.querySelector('[data-atm-overlays]');
+        if (ovHost) {
+            ovHost.innerHTML = SKY_OVERLAYS.map(([id, label]) => {
+                if (!id) return `<button type="button" class="atm-ov-tile" data-atm-ov="" title="Без рамки"><span class="atm-ov-thumb atm-ov-none">∅</span><span class="atm-tile-label">нет</span></button>`;
+                return `<button type="button" class="atm-ov-tile" data-atm-ov="${esc(id)}" title="${esc(label)}"><span class="atm-ov-thumb" style="background:${styleEsc(skyCss(id))}"></span><span class="atm-tile-label">${esc(label)}</span></button>`;
+            }).join('');
+        }
+    }
+
+    function refreshSceneTiles() {
+        if (!draft || !card) return;
+        const sky = draft.sky || '';
+        card.querySelectorAll('[data-atm-sky]').forEach((b) => b.classList.toggle('on', b.dataset.atmSky === sky));
+        const ex = draft.skyExtra?.id || '';
+        card.querySelectorAll('[data-atm-extra]').forEach((b) => b.classList.toggle('on', (b.dataset.atmExtra || '') === ex));
+        const ov = draft.overlay?.id || '';
+        card.querySelectorAll('[data-atm-ov]').forEach((b) => b.classList.toggle('on', (b.dataset.atmOv || '') === ov));
+    }
+
+    function groupList() {
+        const byGroup = new Map(GROUP_ORDER.map((g) => [g, []]));
+        for (const [id, meta] of Object.entries(EFFECT_META)) {
+            const g = byGroup.has(meta.group) ? meta.group : 'particles';
+            byGroup.get(g).push([id, meta]);
+        }
+        return byGroup;
+    }
+
+    function renderLibrary() {
+        const host = card?.querySelector('[data-atm-lib]');
+        if (!host || !draft) return;
+        const counts = new Map();
+        for (const l of draft.layers) counts.set(l.effect, (counts.get(l.effect) || 0) + 1);
+        const byGroup = groupList();
+        const maxed = draft.layers.length >= MAX_LAYERS;
+        host.innerHTML = GROUP_ORDER.map((g) => {
+            const list = byGroup.get(g);
+            if (!list.length) return '';
+            const hasActive = list.some(([id]) => counts.has(id));
+            const open = openGroups.has(g) || hasActive;
+            const tiles = list.map(([id, meta]) => {
+                const cnt = counts.get(id) || 0;
+                const ctl = cnt
+                    ? `<div class="atm-fx-count"><button type="button" class="atm-fx-step" data-atm-fx-minus="${esc(id)}" title="Убрать один" aria-label="Убрать один">−</button><span class="atm-fx-n">${cnt}</span><button type="button" class="atm-fx-step" data-atm-fx-plus="${esc(id)}" title="Добавить ещё один" aria-label="Добавить ещё один"${maxed ? ' disabled' : ''}>+</button></div>`
+                    : '';
+                return `<div class="atm-tile atm-fx-tile${cnt ? ' on has-count' : ''}" data-atm-fx-tile="${esc(id)}">` +
+                    `<button type="button" class="atm-fx-hit" data-atm-fx="${esc(id)}" title="${esc(meta.label)}${cnt ? ` · в сцене: ${cnt}` : ''}"${maxed ? ' disabled' : ''}>` +
+                    `<span class="atm-tile-ico">${esc(meta.icon || '✦')}</span>` +
+                    `<span class="atm-tile-label">${esc(meta.label)}</span>` +
+                    `</button>` +
+                    ctl +
+                    `</div>`;
+            }).join('');
+            return `<details class="atm-group" data-atm-group="${esc(g)}"${open ? ' open' : ''}>` +
+                `<summary class="atm-group-head"><span class="atm-group-name"><span class="atm-group-ico">${GROUP_ICON[g] || '✦'}</span>${esc(GROUP_LABEL[g])}</span>` +
+                `<span class="atm-group-count">${list.length}</span></summary>` +
+                `<div class="atm-tile-grid atm-fx-grid">${tiles}</div></details>`;
+        }).join('');
+        host.querySelectorAll('details.atm-group').forEach((d) => {
+            d.addEventListener('toggle', () => {
+                const g = d.dataset.atmGroup;
+                if (!g) return;
+                if (d.open) openGroups.add(g);
+                else openGroups.delete(g);
+            });
+        });
+    }
+
+    function renderCustom() {
+        const host = card?.querySelector('[data-atm-custom]');
+        if (!host) return;
+        let list = [];
+        try {
+            list = typeof api.customScenes === 'function' ? api.customScenes() : [];
+        } catch {
+            list = [];
+        }
+        if (!Array.isArray(list) || !list.length) {
+            host.innerHTML = `<div class="atm-empty">Своих сцен пока нет. Собери сцену и нажми «Сохранить» — она появится здесь.</div>`;
+            return;
+        }
+        host.innerHTML = list.map((sc) => {
+            const id = sc?.id || '';
+            return `<div class="atm-custom-item" data-atm-custom-id="${esc(id)}">` +
+                `<span class="atm-custom-ico">${esc(sc?.icon || '✨')}</span>` +
+                `<span class="atm-custom-name">${esc(sc?.name || 'Без названия')}</span>` +
+                `<span class="atm-custom-tools">` +
+                `<button type="button" class="atm-mini" data-atm-custom-edit="${esc(id)}" title="Редактировать">✎</button>` +
+                `<button type="button" class="atm-mini" data-atm-custom-from="${esc(id)}" title="Взять за основу">⧉</button>` +
+                `</span></div>`;
+        }).join('');
+    }
+
+    function setTab(tab) {
+        activeTab = tab === 'fx' || tab === 'my' ? tab : 'scene';
+        if (!card) return;
+        card.querySelectorAll('[data-atm-tab]').forEach((b) => {
+            const on = b.dataset.atmTab === activeTab;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        card.querySelectorAll('[data-atm-pane]').forEach((p) => {
+            p.hidden = p.dataset.atmPane !== activeTab;
+        });
+        const body = card.querySelector('.atm-body');
+        if (body) body.scrollTop = 0;
+        if (activeTab === 'fx') renderLibrary();
+        if (activeTab === 'my') renderCustom();
+        requestAnimationFrame(() => { if (opened) applyMakerPos(); });
+    }
+
+    function onWinResize() {
+        if (opened) applyMakerPos();
+    }
+
+    function applyMakerPos() {
+        if (!card) return;
+        if (window.innerWidth <= 760 || !makerPos) {
+            if (card.style.position === 'fixed') {
+                card.style.position = '';
+                card.style.left = '';
+                card.style.top = '';
+                card.style.right = '';
+                card.style.bottom = '';
+                card.style.margin = '';
+            }
+            return;
+        }
+        const r = card.getBoundingClientRect();
+        const w = r.width || 840;
+        const h = r.height || 500;
+        const maxX = Math.max(8, window.innerWidth - w - 8);
+        const maxY = Math.max(8, window.innerHeight - h - 8);
+        makerPos.x = Math.min(Math.max(8, makerPos.x), maxX);
+        makerPos.y = Math.min(Math.max(8, makerPos.y), maxY);
+        card.style.position = 'fixed';
+        card.style.left = makerPos.x + 'px';
+        card.style.top = makerPos.y + 'px';
+        card.style.right = 'auto';
+        card.style.bottom = 'auto';
+        card.style.margin = '0';
+    }
+
+    function onHeadPointerDown(e) {
+        if (!opened || !card) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        if (window.innerWidth <= 760) return;
+        if (!e.target.closest?.('.atm-head')) return;
+        /* кнопки в шапке (свернуть/закрыть) не должны запускать перетаскивание */
+        if (e.target.closest?.('button, input, select, textarea, a')) return;
+        const r = card.getBoundingClientRect();
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const startL = r.left;
+        const startT = r.top;
+        makerPos = { x: r.left, y: r.top };
+        applyMakerPos();
+        card.classList.add('dragging');
+        const onMove = (ev) => {
+            makerPos.x = startL + (ev.clientX - startX);
+            makerPos.y = startT + (ev.clientY - startY);
+            applyMakerPos();
+        };
+        const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            card.classList.remove('dragging');
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        e.preventDefault();
+    }
+
+    function setStatus(text) {
+        const st = card?.querySelector('[data-atm-status]');
+        if (st) st.textContent = text;
+    }
+
+    function resetSceneTab() {
+        if (!draft) return;
+        const id = draft.id;
+        const layers = draft.layers;
+        const fresh = blankDraft();
+        delete fresh.layers;
+        Object.assign(draft, fresh, { id, layers });
+        refreshBackgroundFields();
+        schedulePreview();
+        setStatus('Настройки вкладки «Сцена» сброшены — эффекты не тронуты');
+    }
+
+    function resetFxTab() {
+        if (!draft) return;
+        draft.layers = [];
+        renderLayers();
+        schedulePreview();
+        setStatus('Все эффекты убраны — настройки сцены не тронуты');
     }
 
     function closeIconPop() {
@@ -992,6 +1281,7 @@ export function createMaker(api) {
             btn.textContent = collapsed ? '⤢ Развернуть' : '👁 Свернуть';
             btn.title = collapsed ? 'Развернуть окно мейкера' : 'Свернуть, чтобы посмотреть сцену';
         }
+        requestAnimationFrame(() => { if (opened) applyMakerPos(); });
     }
 
     function onKey(e) {
@@ -1049,6 +1339,7 @@ export function createMaker(api) {
         if (custom) custom.value = draft.icon || '';
         const sub = card.querySelector('[data-atm-subtitle]');
         if (sub) sub.textContent = draft.name ? '· ' + draft.name : '';
+        refreshSceneTiles();
     }
 
     function colorHexFor(layer, p) {
@@ -1100,8 +1391,11 @@ export function createMaker(api) {
 
     function renderLayers() {
         const host = card.querySelector('[data-atm-layers]');
+        const count = card.querySelector('[data-atm-count]');
+        if (count) count.textContent = `${draft.layers.length} / ${MAX_LAYERS}`;
+        if (!host) return;
         if (!draft.layers.length) {
-            host.innerHTML = `<div class="atm-empty">Слоёв пока нет. Небо уже выбрано — добавь первый эффект ниже.</div>`;
+            host.innerHTML = `<div class="atm-empty">Пока пусто. Открой вкладку <b>«Эффекты»</b> и выбери плитки справа — они появятся здесь.</div>`;
         } else {
             host.innerHTML = draft.layers
                 .map((layer, i) => {
@@ -1110,13 +1404,13 @@ export function createMaker(api) {
                     return `
                     <div class="atm-layer" data-idx="${i}">
                         <div class="atm-layer-head">
-                            <span class="atm-layer-n">${i + 1}</span>
-                            <select class="atm-effect" data-layer="${i}" data-param="__effect">
-                                ${effectOptionsHtml(layer.effect)}
-                            </select>
-                            <button type="button" class="atm-mini" data-m-act="up" title="Выше">↑</button>
-                            <button type="button" class="atm-mini" data-m-act="down" title="Ниже">↓</button>
-                            <button type="button" class="atm-mini atm-mini-del" data-m-act="del" title="Убрать слой">✕</button>
+                            <span class="atm-layer-ico">${esc(meta.icon || '✦')}</span>
+                            <span class="atm-layer-name">${esc(meta.label || layer.effect)}</span>
+                            <span class="atm-layer-tools">
+                                <button type="button" class="atm-mini" data-m-act="up" title="Выше">↑</button>
+                                <button type="button" class="atm-mini" data-m-act="down" title="Ниже">↓</button>
+                                <button type="button" class="atm-mini atm-mini-del" data-m-act="del" title="Убрать слой">✕</button>
+                            </span>
                         </div>
                         <div class="atm-layer-body">
                             <label class="atm-p atm-p-range atm-p-int"><span>Интенсивность</span><b data-out>${Number(layer.intensity).toFixed(2)}</b>
@@ -1128,9 +1422,7 @@ export function createMaker(api) {
                 })
                 .join('');
         }
-        const add = card.querySelector('[data-atm-add]');
-        add.disabled = draft.layers.length >= MAX_LAYERS;
-        add.options[0].textContent = draft.layers.length >= MAX_LAYERS ? 'достигнут предел слоёв' : '＋ добавить слой…';
+        renderLibrary();
     }
 
     function onInput(e) {
@@ -1246,6 +1538,83 @@ export function createMaker(api) {
     function onClick(e) {
         if (!opened || !draft) return;
 
+        const resetBtn = e.target.closest?.('[data-atm-reset]');
+        if (resetBtn) {
+            if (resetBtn.dataset.atmReset === 'fx') resetFxTab();
+            else resetSceneTab();
+            return;
+        }
+
+        const tabBtn = e.target.closest?.('[data-atm-tab]');
+        if (tabBtn) {
+            setTab(tabBtn.dataset.atmTab);
+            return;
+        }
+        const skyBtn = e.target.closest?.('[data-atm-sky]');
+        if (skyBtn) {
+            draft.sky = skyBtn.dataset.atmSky;
+            refreshSceneTiles();
+            schedulePreview();
+            return;
+        }
+        const exBtn = e.target.closest?.('[data-atm-extra]');
+        if (exBtn) {
+            draft.skyExtra.id = exBtn.dataset.atmExtra || '';
+            refreshSceneTiles();
+            schedulePreview();
+            return;
+        }
+        const ovBtn = e.target.closest?.('[data-atm-ov]');
+        if (ovBtn) {
+            draft.overlay.id = ovBtn.dataset.atmOv || '';
+            refreshSceneTiles();
+            schedulePreview();
+            return;
+        }
+        const minusBtn = e.target.closest?.('[data-atm-fx-minus]');
+        if (minusBtn) {
+            const id = minusBtn.dataset.atmFxMinus;
+            for (let i = draft.layers.length - 1; i >= 0; i--) {
+                if (draft.layers[i].effect === id) {
+                    draft.layers.splice(i, 1);
+                    break;
+                }
+            }
+            renderLayers();
+            schedulePreview();
+            return;
+        }
+        const plusBtn = e.target.closest?.('[data-atm-fx-plus]');
+        if (plusBtn) {
+            const id = plusBtn.dataset.atmFxPlus;
+            if (id && EFFECT_META[id] && draft.layers.length < MAX_LAYERS) {
+                draft.layers.push(makeLayer(id));
+                renderLayers();
+                schedulePreview();
+            }
+            return;
+        }
+        const fxBtn = e.target.closest?.('[data-atm-fx]');
+        if (fxBtn) {
+            const id = fxBtn.dataset.atmFx;
+            if (id && EFFECT_META[id] && draft.layers.length < MAX_LAYERS) {
+                draft.layers.push(makeLayer(id));
+                renderLayers();
+                schedulePreview();
+            }
+            return;
+        }
+        const cEdit = e.target.closest?.('[data-atm-custom-edit]');
+        if (cEdit) {
+            open({ edit: cEdit.dataset.atmCustomEdit });
+            return;
+        }
+        const cFrom = e.target.closest?.('[data-atm-custom-from]');
+        if (cFrom) {
+            open({ from: cFrom.dataset.atmCustomFrom });
+            return;
+        }
+
         const ioToggle = e.target.closest?.('[data-atm-ico-toggle]');
         if (ioToggle) {
             const pop = card.querySelector('[data-atm-ico-pop]');
@@ -1349,6 +1718,8 @@ export function createMaker(api) {
         setCollapsed(false);
         refreshBackgroundFields();
         renderLayers();
+        setTab('scene');
+        renderCustom();
         const status = card.querySelector('[data-atm-status]');
         if (status) status.textContent = 'Живой предпросмотр — сцена на фоне меняется сразу';
         const body = card.querySelector('.atm-body');
@@ -1357,6 +1728,7 @@ export function createMaker(api) {
         if (!draft.name) nameInput.focus();
         schedulePreview();
         card.dataset.editing = editing ? '1' : '0';
+        requestAnimationFrame(() => { if (opened) applyMakerPos(); });
     }
 
     function hide() {

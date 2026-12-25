@@ -159,7 +159,7 @@ function rememberChat() {
 
 const engine = new Engine();
 
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -281,6 +281,8 @@ function importCustomScenes(data) {
 }
 
 const maker = createMaker({
+    version: VERSION,
+    customScenes: () => (settings.customScenes || []).map((s) => ({ id: s.id, name: s.name, icon: s.icon || '✨' })),
     preview: (scene) => previewScene(scene),
     save: (scene, opts) => saveCustomScene(scene, opts),
     cancel: () => applyScene(settings.scene, { save: false }),
