@@ -248,6 +248,7 @@ export function createUI(api) {
                     <div class="atmos-toggles">
                         <label class="atmos-check"><input type="checkbox" data-atmos="syncPanel"><span></span>Синхронизация со Scene Panel</label>
                         <div class="atmos-panel-src" data-atmos-src></div>
+                        <label class="atmos-check"><input type="checkbox" data-atmos="autoCompose"><span></span>Авто-сборка слоёв по Scene Panel</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="lite"><span></span>Lite-режим</label>
                         <label class="atmos-mini">Качество
                             <select data-atmos="quality">
@@ -564,7 +565,7 @@ export function createUI(api) {
                 if (out) out.textContent = sl.fmt(v);
             }
 
-            for (const key of ['lite', 'autoMood', 'perChat', 'showFab', 'debug', 'syncPanel', 'parallax', 'interactive', 'dayCycle']) {
+            for (const key of ['lite', 'autoMood', 'perChat', 'showFab', 'debug', 'syncPanel', 'autoCompose', 'parallax', 'interactive', 'dayCycle']) {
                 const el = p.querySelector(`[data-atmos="${key}"]`);
                 if (el) el.checked = !!s[key];
             }

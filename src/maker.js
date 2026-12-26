@@ -59,6 +59,7 @@ const bool = (key, label, def) => ({ key, label, type: 'bool', def });
 export const EFFECT_META = {
     rain: {
         label: 'Дождь', icon: '🌧', group: 'precip',
+        keywords: ['дождь', 'дождя', 'дожди', 'дожд', 'ливень', 'rain', 'drizzle'],
         params: [
             color('color', 'Цвет', '186,214,255'),
             range('wind', 'Косой ветер', 0, 1, 0.02, 0.22),
@@ -67,6 +68,7 @@ export const EFFECT_META = {
     },
     snow: {
         label: 'Снег', icon: '❄️', group: 'precip',
+        keywords: ['снег', 'снега', 'снегопад', 'снежн', 'snow'],
         params: [
             color('color', 'Цвет', '236,240,255'),
             range('wind', 'Ветер', 0, 1, 0.02, 0.06),
@@ -79,14 +81,17 @@ export const EFFECT_META = {
     },
     lightning: {
         label: 'Молнии', icon: '⚡', group: 'precip',
+        keywords: ['молния', 'молнии', 'гроза', 'гром', 'lightning', 'thunder', 'storm'],
         params: [color('color', 'Цвет вспышки', '238,242,255')],
     },
     mist: {
         label: 'Туман', icon: '🌫', group: 'air',
+        keywords: ['туман', 'дымка', 'fog', 'mist'],
         params: [color('color', 'Цвет', '200,205,235')],
     },
     leaves: {
         label: 'Листья / лепестки', icon: '🍃', group: 'air',
+        keywords: ['лепестки', 'лепестков', 'petals', 'листья', 'листопад'],
         params: [
             select('shape', 'Форма', [
                 { value: 'leaf', label: 'листья' },
@@ -104,10 +109,12 @@ export const EFFECT_META = {
     },
     meteors: {
         label: 'Метеоры', icon: '☄️', group: 'sky',
+        keywords: ['звездопад', 'метеор', 'комета', 'meteor', 'comet'],
         params: [color('color', 'Цвет', '255,240,210')],
     },
     aurora: {
         label: 'Сияние', icon: '🌌', group: 'sky',
+        keywords: ['сияние', 'сияния', 'аврора', 'полярн', 'aurora', 'northern lights'],
         params: [color('green', 'Зелёный', '110,255,190'), color('violet', 'Фиолетовый', '186,150,255')],
     },
     celestial: {
@@ -161,6 +168,7 @@ export const EFFECT_META = {
     },
     embers: {
         label: 'Искры', icon: '🔥', group: 'particles',
+        keywords: ['искры', 'угольки', 'embers'],
         params: [color('color', 'Цвет', '255,186,120'), range('size', 'Размер', 0.3, 2, 0.05, 1)],
     },
     ash: {
@@ -169,6 +177,7 @@ export const EFFECT_META = {
     },
     bokeh: {
         label: 'Боке', icon: '◍', group: 'particles',
+        keywords: ['боке', 'bokeh'],
         params: [
             color('colors', 'Цвет', '255,196,206', { array: true }),
             range('count', 'Количество', 4, 40, 1, 18),
@@ -185,6 +194,7 @@ export const EFFECT_META = {
     },
     hearts: {
         label: 'Сердечки', icon: '♥', group: 'particles',
+        keywords: ['сердечк', 'валентин', 'hearts'],
         params: [color('color', 'Цвет', '255,168,190'), range('count', 'Количество', 4, 60, 1, 20)],
     },
     trails: {
@@ -201,10 +211,12 @@ export const EFFECT_META = {
     },
     fireflies: {
         label: 'Светлячки', icon: '🪰', group: 'magic',
+        keywords: ['светляч', 'firefl'],
         params: [color('color', 'Цвет', '198,255,170'), range('count', 'Количество', 5, 80, 1, 26)],
     },
     confetti: {
         label: 'Конфетти', icon: '🎊', group: 'magic',
+        keywords: ['конфетти', 'серпантин', 'confetti'],
         params: [
             range('count', 'Количество', 10, 120, 1, 32),
             range('gravity', 'Гравитация', 0, 100, 1, 26),
@@ -214,6 +226,7 @@ export const EFFECT_META = {
     },
     fireworks: {
         label: 'Салют', icon: '🎆', group: 'magic',
+        keywords: ['фейерверк', 'салют', 'залп', 'firework', 'fireworks'],
         params: [
             color('colors', 'Цвет', '255,120,140', { array: true }),
             range('rate', 'Частота', 0.2, 3, 0.05, 1),
@@ -235,6 +248,7 @@ export const EFFECT_META = {
     },
     butterflies: {
         label: 'Бабочки', icon: '🦋', group: 'air',
+        keywords: ['бабочк', 'butterfl'],
         params: [
             range('count', 'Количество', 2, 40, 1, 8),
             range('size', 'Размер', 0.4, 2, 0.05, 1),
@@ -243,6 +257,7 @@ export const EFFECT_META = {
     },
     smoke: {
         label: 'Дым', icon: '💨', group: 'air',
+        keywords: ['дым', 'дымок', 'smoke'],
         params: [
             color('color', 'Цвет', '150,150,172'),
             range('count', 'Количество', 4, 40, 1, 16),
@@ -272,6 +287,7 @@ export const EFFECT_META = {
     },
     lanterns: {
         label: 'Фонарики', icon: '🏮', group: 'magic',
+        keywords: ['фонарик', 'фонарики', 'фонарей', 'фонарь', 'lantern'],
         params: [
             color('color', 'Цвет фонарика', '220,58,48'),
             color('glow', 'Цвет свечения', '255,146,96'),
@@ -367,6 +383,7 @@ export const EFFECT_META = {
     },
     onibi: {
         label: 'Огоньки ёкаев', icon: '💠', group: 'magic',
+        keywords: ['огоньки ёкаев', 'огоньки екаев', 'onibi'],
         params: [
             range('size', 'Размер', 0.4, 2.2, 0.05, 1),
             range('count', 'Одновременно огоньков', 1, 8, 1, 3),
@@ -426,6 +443,7 @@ export const EFFECT_META = {
     },
     crows: {
         label: 'Вороны', icon: '🦅', group: 'ambient',
+        keywords: ['вороны', 'воронье', 'вороний', 'воронья', 'crows'],
         params: [
             color('color', 'Цвет', '10,8,12'),
             range('alpha', 'Плотность', 0.05, 0.95, 0.02, 0.55),

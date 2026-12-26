@@ -8,8 +8,10 @@ import { Engine, clamp } from './src/engine.js';
 import { SCENES, SCENE_BY_ID, findScene, matchScene, OFF_RE } from './src/scenes.js';
 import { createUI } from './src/ui.js';
 import { createMaker, sanitizeCustomScene } from './src/maker.js';
-import { readPanelState, deriveAtmosphere, panelKey, auraHint } from './src/scenepanel.js';
+import { readPanelState, deriveAtmosphere, panelKey, auraHint, moodShade } from './src/scenepanel.js';
 import { createSoundEngine, sanitizeSounds, SOUND_BY_ID } from './src/sound.js';
+import { describeScene as describeSceneById, getCatalog as buildCatalog } from './src/catalog.js';
+import { composeAtmosphere } from './src/compose.js';
 
 const STORE = 'atmos';
 
@@ -39,6 +41,8 @@ const DEFAULTS = {
     quality: 'auto',
     /* свои сцены, собранные в мейкере: [{ id, name, icon, sky, grade, layers, keywords }] */
     customScenes: [],
+    /* авто-сборка слоёв по Scene Panel: тема/эффекты добавляются поверх базовой сцены */
+    autoCompose: true,
     look: { density: 1, opacity: 0.9, speed: 1, size: 1, shade: 0.28, sky: 0.45, overlay: 1 },
 };
 
@@ -146,6 +150,18 @@ function toast(message) {
 
 let ctx = null;
 let settings = merge(DEFAULTS, {});
+/* Эфемерная авто-композиция из Scene Panel (не сохраняется в customScenes). */
+let activeSceneOverride = null;
+/* Сцена, которая была до того, как Scene Panel начала управлять фоном:
+   при сбросе/очистке панели возвращаемся к ней (или мягко гасим фон). */
+let prePanelScene = null;
+let panelControlled = false;
+
+function activeSceneObject() {
+    if (activeSceneOverride) return activeSceneOverride;
+    const id = settings.scene;
+    return id && SCENE_BY_ID.has(id) ? SCENE_BY_ID.get(id) : null;
+}
 
 function persist() {
     if (!ctx) return;
@@ -166,7 +182,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.15.0';
+const VERSION = '0.16.1';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -243,7 +259,7 @@ function applySounds(scene, preview = false) {
 
 /** Состояние для микшера в UI: активные звуки текущей сцены и их громкость. */
 function soundUiState() {
-    const scene = settings.enabled && settings.scene ? SCENE_BY_ID.get(settings.scene) : null;
+    const scene = settings.enabled ? activeSceneObject() : null;
     const layers = scene ? soundLayersFor(scene) : [];
     return {
         on: settings.soundOn !== false,
@@ -359,7 +375,15 @@ const maker = createMaker({
     customScenes: () => (settings.customScenes || []).map((s) => ({ id: s.id, name: s.name, icon: s.icon || '✨' })),
     preview: (scene) => previewScene(scene),
     save: (scene, opts) => saveCustomScene(scene, opts),
-    cancel: () => applyScene(settings.scene, { save: false }),
+    cancel: () => {
+        if (activeSceneOverride) {
+            const sc = activeSceneOverride;
+            activeSceneOverride = null;
+            applyComposedScene(sc, { save: false });
+        } else {
+            applyScene(settings.scene, { save: false });
+        }
+    },
 });
 
 const ui = createUI({
@@ -439,8 +463,12 @@ function afterChange(key) {
             saveMetadata();
         }
     }
-    if (key === 'syncPanel' && settings.syncPanel) {
-        syncFromPanel(true);
+    if (key === 'syncPanel' && !settings.syncPanel) {
+        panelControlled = false;
+        prePanelScene = null;
+    }
+    if ((key === 'syncPanel' && settings.syncPanel) || key === 'autoCompose') {
+        if (settings.syncPanel && settings.enabled) syncFromPanel(true);
     }
     ui.refresh();
     announceState();
@@ -451,6 +479,11 @@ function afterChange(key) {
  * @param {{save?: boolean, user?: boolean}} [opts]
  */
 function applyScene(id, opts = {}) {
+    activeSceneOverride = null;
+    if (!opts.fromPanel) {
+        panelControlled = false;
+        prePanelScene = null;
+    }
     const scene = id && SCENE_BY_ID.has(id) ? SCENE_BY_ID.get(id) : null;
     settings.scene = scene ? scene.id : null;
 
@@ -490,6 +523,50 @@ function applyScene(id, opts = {}) {
     announceState();
 }
 
+/**
+ * Применить эфемерную авто-композицию (база + оверлеи/эффекты/звуки).
+ * В настройках сцены сохраняется только базовая id — композиция не пишется в customScenes.
+ */
+function beginPanelControl() {
+    if (panelControlled) return;
+    prePanelScene = settings.scene || activeSceneOverride?.baseId || null;
+    panelControlled = true;
+}
+
+function releasePanelControl() {
+    if (!panelControlled) return false;
+    const back = prePanelScene && SCENE_BY_ID.has(prePanelScene) ? prePanelScene : null;
+    panelControlled = false;
+    prePanelScene = null;
+    if (back) applyScene(back, { save: false });
+    else applyScene(null, { save: false });
+    return true;
+}
+
+function applyComposedScene(scene, opts = {}) {
+    if (!scene || typeof scene !== 'object') return;
+    activeSceneOverride = scene;
+    if (scene.baseId && SCENE_BY_ID.has(scene.baseId)) settings.scene = scene.baseId;
+    engine.mount();
+    engine.setLayer(settings.layer);
+    engine.setOverlayLayer(settings.overlayLayer);
+    if (settings.enabled) {
+        engine.setLook(settings.look);
+        engine.setScene(scene);
+    } else {
+        engine.stop();
+        engine.setOff(true);
+        engine.scene = null;
+    }
+    applySounds(settings.enabled ? scene : null);
+    if (opts.save !== false) {
+        rememberChat();
+        persist();
+    }
+    ui.refresh();
+    announceState();
+}
+
 /* ---------- Scene Panel ---------- */
 
 let panelKeyCache = '';
@@ -501,9 +578,13 @@ let lastAuraHint = null;
  */
 function panelHour(state) {
     if (!state) return null;
-    const h = Number(state.sessionHour);
-    if (Number.isFinite(h) && state.sessionHour !== '' && state.sessionHour != null) {
-        return h + (Number(state.sessionMinute) || 0) / 60;
+    // Часы сессии учитываем только если их реально задали вручную (clockSet).
+    // Иначе значение по умолчанию 00:00 перебивало бы текст «вечер/утро».
+    if (state.clockSet === true) {
+        const h = Number(state.sessionHour);
+        if (Number.isFinite(h) && state.sessionHour !== '' && state.sessionHour != null) {
+            return h + (Number(state.sessionMinute) || 0) / 60;
+        }
     }
     const t = String(state.timeOfDay || '').toLowerCase();
     if (!t) return null;
@@ -542,29 +623,54 @@ function syncFromPanel(force = false, fresh = false) {
     lastAuraHint = hint;
 
     const derived = deriveAtmosphere(state, { useExplicit });
-    if (!derived) {
-        if (settings.debug) {
-            console.debug('[Magic Aura] панель: ничего не распознано, сцену не трогаем', {
-                weather: state.weather,
-                place: state.place,
-                time: state.timeOfDay,
-            });
+
+    /* Авто-сборка слоёв: явное аура=… всегда остаётся ручным пресетом.
+       Если базовый пресет не распознан, но есть тема/эффект — собираем от ночного неба. */
+    let composed = null;
+    let shadeK = 1;
+    if (derived) {
+        shadeK = derived.shadeK;
+        if (derived.sceneId && !derived.explicit && settings.autoCompose) {
+            composed = composeAtmosphere(state, derived.sceneId);
         }
-        return;
+    } else {
+        if (settings.autoCompose) composed = composeAtmosphere(state, null);
+        if (!composed) {
+            if (settings.debug) {
+                console.debug('[Magic Aura] панель: ничего не распознано', {
+                    weather: state.weather,
+                    place: state.place,
+                    time: state.timeOfDay,
+                    restore: panelControlled ? prePanelScene : null,
+                });
+            }
+            // Сброс/очистка панели: возвращаем фон, который был до управления панелью,
+            // либо мягко гасим (applyScene(null) — CSS-плавность уже в движке).
+            releasePanelControl();
+            return;
+        }
+        shadeK = moodShade(state.mood);
     }
 
     if (settings.debug) {
-        console.debug('[Magic Aura] панель →', derived.sceneId, {
+        console.debug('[Magic Aura] панель →', composed ? composed.id : derived?.sceneId, {
             weather: state.weather,
             place: state.place,
             time: state.timeOfDay,
             mood: state.mood,
+            composed: composed ? composed.sources : null,
         });
     }
 
-    engine.setMood({ shadeK: derived.shadeK });
-    if (derived.sceneId && derived.sceneId !== settings.scene) {
-        applyScene(derived.sceneId, { save: false });
+    engine.setMood({ shadeK });
+    if (composed) {
+        if (!activeSceneOverride || activeSceneOverride.id !== composed.id) {
+            beginPanelControl();
+            applyComposedScene(composed, { save: false });
+        }
+    } else if (derived?.sceneId && (activeSceneOverride || derived.sceneId !== settings.scene)) {
+        beginPanelControl();
+        applyScene(derived.sceneId, { save: false, fromPanel: true });
     }
 }
 
@@ -574,12 +680,16 @@ function syncFromPanel(force = false, fresh = false) {
    перечитать сцену. Это единственная точка входа: window.MagicAura. */
 
 function apiState() {
+    const active = settings.enabled ? activeSceneObject() : null;
+    const scene = active ? describeSceneById(active) : null;
     return {
         version: VERSION,
         ready: true,
         enabled: !!settings.enabled,
         scene: settings.scene || null,
-        sceneName: settings.scene ? SCENE_BY_ID.get(settings.scene)?.name || null : null,
+        sceneName: active?.name || null,
+        composed: !!activeSceneOverride,
+        baseScene: activeSceneOverride?.baseId || settings.scene || null,
         layer: settings.layer,
         syncPanel: !!settings.syncPanel,
         parallax: !!settings.parallax,
@@ -589,6 +699,8 @@ function apiState() {
         qualityLevel: engine.profileName(),
         panel: Boolean(readPanelState(chatMeta())),
         customScenes: (settings.customScenes || []).map((s) => ({ id: s.id, name: s.name })),
+        composition: scene,
+        autoCompose: settings.autoCompose !== false,
         soundOn: settings.soundOn !== false,
         soundVolume: Number(settings.soundVolume ?? 0.7),
     };
@@ -628,6 +740,10 @@ const api = {
     /* Включить или выключить чтение Scene Panel. */
     setSyncPanel(on) {
         settings.syncPanel = !!on;
+        if (!settings.syncPanel) {
+            panelControlled = false;
+            prePanelScene = null;
+        }
         persist();
         if (settings.syncPanel) syncFromPanel(true);
         ui.refresh();
@@ -636,6 +752,14 @@ const api = {
     },
     /* Что именно Aura прочитала из панели и во что это превратилось. */
     panelNote: panelNoteText,
+    /* Каталог слоёв и описание сцены по частям (небо, оверлеи, эффекты, звук). */
+    getCatalog() {
+        return buildCatalog();
+    },
+    describeScene(id) {
+        const target = id || (settings.enabled ? settings.scene : null);
+        return target ? describeSceneById(target) : null;
+    },
     /* Ручной порыв: 'send' или 'receive'. Уважает выключатель «Реакция на сообщения». */
     burst(kind = 'send') {
         if (!settings.enabled || !settings.interactive) return false;
@@ -665,10 +789,18 @@ function panelNoteText() {
     const state = readPanelState(chatMeta());
     if (!state) return 'Scene Panel: нет данных';
     if (!settings.syncPanel) return 'Scene Panel: синхронизация выключена';
-    const bits = [state.weather, state.place, state.timeOfDay].map((v) => String(v ?? '').trim()).filter(Boolean);
-    if (!bits.length) return 'Scene Panel: пусто — заполни погоду, место или время';
+    const bits = [state.weather, state.place, state.timeOfDay, state.mood].map((v) => String(v ?? '').trim()).filter(Boolean);
+    if (!bits.length) return 'Scene Panel: пусто — заполни погоду, место, время или тон';
     const derived = deriveAtmosphere(state);
-    const name = derived ? SCENE_BY_ID.get(derived.sceneId)?.name || derived.sceneId : '';
+    let name = derived ? SCENE_BY_ID.get(derived.sceneId)?.name || derived.sceneId : '';
+    if (settings.autoCompose && !derived?.explicit) {
+        try {
+            const comp = composeAtmosphere(state, derived?.sceneId || null);
+            if (comp?.name) name = comp.name;
+        } catch {
+            /* остаётся имя базовой сцены */
+        }
+    }
     return 'Scene Panel: ' + bits.join(' · ') + (name ? ' → ' + name : ' → не распознано');
 }
 
@@ -698,6 +830,8 @@ function chatLines() {
 }
 
 function onChatChanged() {
+    panelControlled = false;
+    prePanelScene = null;
     refreshContext();
     /* Scene Panel пишет состояние уже после смены чата — даём ему дочитать */
     setTimeout(() => syncFromPanel(true), 400);

@@ -221,7 +221,7 @@ export const SCENES = [
             { effect: 'embers', params: { color: '120,240,200', size: 0.7 }, intensity: 0.3 },
             { effect: 'tentacles', params: { rim: '110,226,206' } },
         ],
-        keywords: ['море', 'морск', 'океан', 'прилив', 'шторм', 'корабл', 'парус', 'бездн', 'пучин', 'кракен', 'sea', 'ocean', 'tide', 'storm', 'ship', 'sail', 'abyss', 'kraken'],
+        keywords: ['море', 'моря', 'морю', 'морем', 'морях', 'морск', 'океан', 'прилив', 'шторм', 'корабл', 'парус', 'бездн', 'пучин', 'кракен', 'sea', 'ocean', 'tide', 'storm', 'ship', 'sail', 'abyss', 'kraken'],
     },
     {
         id: 'rainy',
@@ -319,7 +319,7 @@ export const SCENES = [
             { effect: 'plankton', params: { color: '120,235,210' }, intensity: 0.8 },
             { effect: 'bubbles', params: { color: '176,226,255' } },
         ],
-        keywords: ['под водой', 'подводн', 'океан', 'море', 'глубин', 'water', 'underwater', 'ocean', 'sea', 'deep'],
+        keywords: ['под водой', 'подводн', 'океан', 'море', 'моря', 'морю', 'морем', 'морях', 'глубин', 'water', 'underwater', 'ocean', 'sea', 'deep'],
     },
     {
         id: 'neon',
@@ -331,7 +331,7 @@ export const SCENES = [
             { effect: 'rain', params: { color: '216,190,255', wind: 0.2, len: 1.1 } },
             { effect: 'motes', params: { color: '255,170,230', size: 0.6 }, intensity: 0.5 },
         ],
-        keywords: ['неон', 'киберпанк', 'город', 'улиц', 'neon', 'cyberpunk', 'city', 'street', 'nightclub'],
+        keywords: ['неон', 'город', 'улиц', 'neon', 'city', 'street', 'nightclub'],
     },
     {
         id: 'starfall',
@@ -641,8 +641,8 @@ export const SCENES = [
             { effect: 'dustlight', params: { color: '255,214,158', size: 0.9, reach: 240 } },
         ],
         keywords: [
-            'праздник', 'конфетти', 'шар', 'баллон', 'салют', 'торт', 'день рождени', 'празднован',
-            'party', 'celebration', 'celebrate', 'confetti', 'balloon', 'festive', 'birthday',
+            'праздник', 'шар', 'баллон', 'торт', 'день рождени', 'празднован',
+            'party', 'celebration', 'celebrate', 'balloon', 'festive', 'birthday',
         ],
     },
     {
@@ -713,7 +713,7 @@ export const SCENES = [
             { effect: 'pointlight', params: { color: '255,120,140', x: 0.5, y: 0.1, size: 1.4, alpha: 0.14, flicker: 0.2, speed: 0.5 } },
         ],
         keywords: [
-            'готик', 'готика', 'вампир', 'кров', 'роза', 'розы', 'замок', 'склеп', 'гроб', 'бал',
+            'готик', 'готика', 'вампир', 'кровь', 'кровав', 'роза', 'розы', 'замок', 'склеп', 'гроб',
             'gothic', 'goth', 'vampire', 'vampir', 'blood', 'rose', 'castle', 'crypt',
         ],
     },
@@ -787,7 +787,7 @@ export const SCENES = [
             { effect: 'motes', params: { color: '255,138,132', size: 0.55 }, intensity: 0.45 },
         ],
         keywords: [
-            'кровавая луна', 'красная луна', 'луна крови', 'кров', 'кровав', 'багров',
+            'кровавая луна', 'красная луна', 'луна крови', 'кровь', 'крови', 'кровав', 'багров',
             'blood moon', 'bloodmoon', 'red moon', 'crimson moon', 'blood rain',
         ],
     },
@@ -1029,29 +1029,115 @@ export const SCENES = [
 
 export const SCENE_BY_ID = new Map(SCENES.map((s) => [s.id, s]));
 
-const normText = (v) => String(v ?? '').toLowerCase().replace(/ё/g, 'е');
+export const normText = (v) => String(v ?? '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 
-/** «Ночной лес, дождь» -> сцена, у которой больше всего совпавших слов.
- *  Считаем сумму длин совпадений: «звёздопад» весит больше, чем «звёзд»,
- *  а служебные короткие слова не перетягивают картинку. */
-export function matchScene(text) {
-    if (!text) return null;
+/* Допустимые окончания после основы-ключевого слова. Нужны, чтобы «лес» ловил
+   «лесной/леса», но не «лестницу»; «парк» — «парке», но не «паркет»;
+   «дворец» — «дворец», но не «дворецкий» (его ловит ключ «дворецк»). */
+const WORD_ENDINGS = new Set([
+    '', 'а', 'я', 'у', 'ю', 'е', 'и', 'ы', 'ь', 'о',
+    'ом', 'ем', 'ой', 'ей', 'ою', 'ею', 'ам', 'ям', 'ах', 'ях', 'ов', 'ев',
+    'ий', 'ый', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ую', 'юю',
+    'ого', 'его', 'ому', 'ему', 'ым', 'им', 'ых', 'их', 'ыми', 'ими',
+    'ная', 'ное', 'ные', 'ный', 'ного', 'ному', 'ным', 'ными', 'ных',
+    'ская', 'ское', 'ские', 'ский', 'ской', 'скую', 'ского',
+    'овая', 'овое', 'овые', 'овый', 'ового', 'овому', 'овым', 'овыми', 'овых',
+    'евая', 'евое', 'евые', 'евый', 'евого', 'евому', 'евым', 'евыми', 'евых',
+    'ник', 'ника', 'нику', 'ником', 'нике', 'ники', 'ников', 'никам', 'никами',
+    'иями', 'ями', 'ами',
+]);
+
+const WORD_RE = /[a-zа-я0-9]+/gi;
+
+function wordMatches(word, k) {
+    if (word === k) return true;
+    if (!word.startsWith(k)) return false;
+    return WORD_ENDINGS.has(word.slice(k.length));
+}
+
+/** Индекс первого вхождения ключевого слова (по границе слова) или -1. */
+function keywordIndexIn(low, words, kw) {
+    if (!kw) return -1;
+    const wordLike = /^[a-zа-я0-9]+$/i.test(kw);
+    if (!wordLike) {
+        let at = low.indexOf(kw);
+        while (at >= 0) {
+            // Фраза-основа: начало — по границе слова, окончание может продолжаться
+            // («день рождени» → «день рождения», «луна-парк» → «луна-парке»).
+            const before = at === 0 ? '' : low[at - 1];
+            if (!/[a-zа-я0-9]/i.test(before)) return at;
+            at = low.indexOf(kw, at + 1);
+        }
+        return -1;
+    }
+    for (const w of words) {
+        if (wordMatches(w.word, kw)) return w.index;
+    }
+    return -1;
+}
+
+/** Совпадение ключевого слова с текстом по границе слова. */
+export function keywordHit(text, keyword) {
     const low = normText(text);
-    if (!low) return null;
-    let best = null;
-    let bestScore = 0;
+    const kw = normText(keyword);
+    if (!low || !kw) return false;
+    const words = [];
+    WORD_RE.lastIndex = 0;
+    let m;
+    while ((m = WORD_RE.exec(low))) words.push({ word: m[0], index: m.index });
+    return keywordIndexIn(low, words, kw) >= 0;
+}
+
+/**
+ * Оценки всех сцен по тексту: Map<sceneId, score>.
+ * Слово в начале текста весит чуть больше; длинные ключи — больше коротких.
+ */
+export function scoreScenesText(text) {
+    const out = new Map();
+    const low = normText(text);
+    if (!low) return out;
+    const words = [];
+    WORD_RE.lastIndex = 0;
+    let m;
+    while ((m = WORD_RE.exec(low))) words.push({ word: m[0], index: m.index });
+    if (!words.length) return out;
+
     for (const scene of SCENES) {
         let score = 0;
         for (const raw of scene.keywords || []) {
             const kw = normText(raw);
             if (!kw) continue;
-            let at = low.indexOf(kw);
-            while (at >= 0) {
-                /* слово в начале текста — обычно и есть место действия */
-                score += kw.length * (at < 40 ? 1.2 : 1);
-                at = low.indexOf(kw, at + kw.length);
+            const wordLike = /^[a-zа-я0-9]+$/i.test(kw);
+            if (wordLike) {
+                for (const w of words) {
+                    if (w.word === kw || wordMatches(w.word, kw)) {
+                        score += kw.length * (w.index < 40 ? 1.2 : 1);
+                    }
+                }
+            } else {
+                let at = low.indexOf(kw);
+                while (at >= 0) {
+                    const before = at === 0 ? '' : low[at - 1];
+                    if (!/[a-zа-я0-9]/i.test(before)) {
+                        score += kw.length * (at < 40 ? 1.2 : 1);
+                    }
+                    at = low.indexOf(kw, at + kw.length);
+                }
             }
         }
+        if (score > 0) out.set(scene.id, score);
+    }
+    return out;
+}
+
+/** «Ночной лес, дождь» -> сцена, у которой больше всего совпавших слов. */
+export function matchScene(text) {
+    if (!text) return null;
+    const scores = scoreScenesText(text);
+    let best = null;
+    let bestScore = 0;
+    for (const scene of SCENES) {
+        const score = scores.get(scene.id) || 0;
         if (score > bestScore) {
             bestScore = score;
             best = scene;

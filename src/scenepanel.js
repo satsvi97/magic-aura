@@ -4,9 +4,17 @@
  * Scene Panel держит состояние сцены в chat_metadata.scene_panel:
  *   { weather, place, timeOfDay, mood, custom{}, present[], open[] }
  * Мы его только читаем — никаких правок в чужом расширении.
+ *
+ * Детект (MVP-3):
+ *   1) явное аура=… (fresh/force/смена значения);
+ *   2) сильная погода (гроза/шторм/дождь/снег/град/метель);
+ *   3) скоринг всех сцен по keywords (единый источник — scenes.js)
+ *      с весами полей: место 1.25, тон 1.0, доп. поля 0.9, время 0.55;
+ *      нейтральная погода (облачно/ясно) в скоринге не участвует;
+ *   4) fallback по времени суток, затем нейтральная погода;
+ *   5) ничего не распознали — null (текущую сцену не трогаем).
  */
-
-import { matchScene, findScene } from './scenes.js';
+import { findScene, keywordHit, scoreScenesText } from './scenes.js';
 
 const STATE_KEY = 'scene_panel';
 
@@ -29,60 +37,39 @@ export function readPanelState(metadata) {
     }
 }
 
-const norm = (v) => String(v ?? '').toLowerCase().trim();
+const norm = (v) => String(v ?? '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 
-function matchRow(table, text) {
-    if (!text) return null;
-    for (const [id, words] of table) {
-        for (const w of words) {
-            if (text.includes(w)) return id;
-        }
-    }
-    return null;
-}
-
-/* Погода делится на две группы. Сильная (гроза, осадки) задаёт картинку целиком —
-   у неё своё небо и частицы. Нейтральная (облачно/ясно) только правит небо и не
-   перебивает место и время суток: иначе «ночь в башне» превращается в серый день.
-   Порядок важен: гроза раньше дождя, метель раньше снега. */
+/* Сильная погода задаёт базу целиком; mild (облачно/ясно) — только fallback. */
 const STRONG_WEATHER = [
-    ['storm', ['гроз', 'thunder', 'åsk', 'storm']],
+    ['storm', ['гроз', 'шторм', 'молни', 'гром', 'thunder', 'lightning', 'storm']],
     ['hail', ['град', 'hail']],
     ['blizzard', ['метел', 'метёл', 'вьюг', 'пург', 'blizzard', 'snowstorm']],
-    ['snow', ['снег', 'snow', 'snö']],
-    ['rainy', ['дожд', 'ливн', 'rain', 'shower', 'regn']],
+    ['snow', ['снег', 'снегопад', 'снежн', 'snow', 'snö']],
+    ['rainy', ['дожд', 'ливень', 'ливн', 'rain', 'shower', 'drizzle', 'regn']],
 ];
 
 const MILD_WEATHER = [
     ['cloudy', ['облачн', 'пасмурн', 'хмур', 'cloudy', 'overcast', 'mulen', 'moln']],
-    ['sunny', ['солнечн', 'ясн', 'sunny', 'clear', 'solig']],
+    ['sunny', ['солнечн', 'солнц', 'ясн', 'sunny', 'clear', 'solig']],
 ];
 
-/* Место решает облик: конкретная локация важнее нейтральной погоды. */
-const PLACE_MAP = [
-    ['desert', ['пустын', 'песок', 'песч', 'бархан', 'дюн', 'desert', 'sand', 'dune', 'öken']],
-    ['deep', ['море', 'морск', 'океан', 'подводн', 'глубин', 'sea ', 'ocean', 'underwater', 'havet']],
-    ['forest', ['лес', 'чащ', 'полян', 'рощ', 'forest', 'wood', 'skog']],
-    ['neon', ['город', 'улиц', 'переул', 'неон', 'city', 'street', 'alley', 'stad']],
-    ['candle', [
-        'храм', 'дворец', 'зал', 'комнат', 'свеч', 'библиотек', 'кабинет',
-        'башн', 'замок', 'замк', 'крепост', 'трон', 'коридор', 'подземел', 'кель',
-        'трактир', 'таверн', 'шатёр', 'шатер', 'палатк', 'особняк', 'усадьб',
-        'temple', 'palace', 'hall', 'room', 'candle', 'rum', 'tower', 'castle', 'keep',
-    ]],
-    ['garden', ['сад', 'garden', 'trädgård']],
-    ['sakura', ['сакур', 'вишн', 'sakura', 'cherry']],
-    ['autumn', ['осен', 'парк', 'autumn', 'park']],
-    ['campfire', ['костер', 'костёр', 'лагер', 'привал', 'campfire', 'camp ']],
-];
+const SEA_WORDS = ['море', 'моря', 'морю', 'морем', 'морях', 'морск', 'океан', 'прилив', 'корабл', 'парус', 'бездн', 'пучин', 'кракен', 'sea', 'ocean', 'tide', 'ship', 'sail', 'abyss', 'kraken'];
 
 const NIGHT = ['ночь', 'ночн', 'полночь', 'night', 'natt', 'ніч'];
 const DAWN = ['рассвет', 'рассветн', 'утро', 'утр', 'dawn', 'morning', 'morgon', 'ранок'];
 const SUNSET = ['закат', 'вечер', 'сумерк', 'sunset', 'evening', 'dusk', 'kväll', 'вечір'];
 
-/* Поле-подсказка в доп. полях Scene Panel: аура=сакура.
-   Открывает любую сцену Aura по id, имени или слову — включая новые,
-   которым ещё не нашлось места в картах выше. */
+/* При равенстве баллов чуть выше приоритет у более специфичных сцен. */
+const PRIORITY = {
+    maskarad: 1.2,
+    lunapark: 1.2,
+    teatr: 1.2,
+    circus: 1.2,
+    youkai: 1.2,
+    deep: 1.15,
+};
+
+/* Поле-подсказка в доп. полях Scene Panel: аура=сакура. */
 const AURA_KEYS = ['аура', 'aura', 'аура сцены', 'aura scene', 'сцена ауры'];
 
 function explicitScene(state) {
@@ -107,17 +94,26 @@ export function auraHint(state) {
     return '';
 }
 
-/* Запасной путь: любая сцена каталога по её keywords.
-   Новую сцену достаточно добавить в scenes.js — здесь править нечего. */
-function keywordScene(state) {
-    const custom = state.custom && typeof state.custom === 'object' ? Object.values(state.custom) : [];
-    const text = [state.place, state.timeOfDay, state.mood, state.weather, ...custom]
-        .filter((v) => typeof v === 'string' && v.trim())
-        .join(' ');
-    return matchScene(text)?.id || null;
+function customText(state) {
+    const out = [];
+    if (state.aura) out.push(state.aura);
+    for (const [key, value] of Object.entries(state.custom || {})) {
+        if (AURA_KEYS.includes(norm(key))) continue;
+        if (typeof value === 'string' && value.trim()) out.push(value);
+    }
+    return out.join(' ');
+}
+
+function matchWeather(rows, weather) {
+    if (!weather) return null;
+    for (const [id, words] of rows) {
+        if (words.some((w) => keywordHit(weather, w))) return id;
+    }
+    return null;
 }
 
 function timeScene(t) {
+    if (!t) return null;
     if (NIGHT.some((w) => t.includes(w))) return 'night';
     if (DAWN.some((w) => t.includes(w))) return 'fog';
     if (SUNSET.some((w) => t.includes(w))) return 'sunny';
@@ -139,53 +135,80 @@ export function moodShade(mood) {
     return 1;
 }
 
+function addScores(total, text, weight) {
+    if (!text) return;
+    for (const [id, score] of scoreScenesText(text)) {
+        total.set(id, (total.get(id) || 0) + score * weight);
+    }
+}
+
+function pickBest(total) {
+    let bestId = null;
+    let bestScore = 0;
+    let bestPri = 0;
+    for (const [id, score] of total) {
+        if (!(score > 0)) continue;
+        const pri = PRIORITY[id] || 1;
+        if (score > bestScore + 1e-9 || (Math.abs(score - bestScore) <= 1e-9 && pri > bestPri)) {
+            bestId = id;
+            bestScore = score;
+            bestPri = pri;
+        }
+    }
+    return bestId;
+}
+
 /**
  * Что показать по состоянию сцены.
  * @param {object} state
  * @param {{useExplicit?: boolean}} [opts] useExplicit=false — не брать аура=…,
  *   когда это же значение уже применялось (погода и место снова главные).
- * @returns {{sceneId: string, shadeK: number}|null}
+ * @returns {{sceneId: string, shadeK: number, explicit: boolean}|null}
  */
 export function deriveAtmosphere(state, opts = {}) {
     if (!state) return null;
     const weather = norm(state.weather);
     const place = norm(state.place);
     const time = norm(state.timeOfDay);
-
+    const mood = norm(state.mood);
     const shadeK = moodShade(state.mood);
 
-    /* Явная просьба главнее догадок: аура=акейн, аура=сакура, аура=торт.
-       Но только в тот момент, когда её назвали: иначе одна старая строка
-       навсегда перекрыла бы погоду и место. */
+    /* Явная просьба главнее догадок: аура=акейн, аура=сакура, аура=торт. */
     if (opts.useExplicit !== false) {
         const explicit = explicitScene(state);
-        if (explicit) return { sceneId: explicit, shadeK };
+        if (explicit) return { sceneId: explicit, shadeK, explicit: true };
     }
 
-    /* 1. Сильная погода: у неё своя картинка, спорить нечем. */
-    let sceneId = matchRow(STRONG_WEATHER, weather);
+    /* 1. Сильная погода: гроза/шторм, град, метель, снег, дождь. */
+    const strong = matchWeather(STRONG_WEATHER, weather);
+    if (strong) {
+        let sceneId = strong;
+        if (sceneId === 'storm' && SEA_WORDS.some((w) => keywordHit(place, w))) sceneId = 'seastorm';
+        return { sceneId, shadeK, explicit: false };
+    }
 
-    /* 2. Место: конкретная локация важнее нейтральной погоды. */
-    if (!sceneId) {
-        sceneId = matchRow(PLACE_MAP, place);
+    /* 2. Скоринг всех сцен по keywords с весами полей. */
+    const mild = matchWeather(MILD_WEATHER, weather);
+    const total = new Map();
+    addScores(total, place, 1.25);
+    addScores(total, mood, 1.0);
+    addScores(total, customText(state), 0.9);
+    addScores(total, time, 0.55);
+    if (weather && !mild) addScores(total, weather, 1.0);
+
+    let sceneId = pickBest(total);
+    if (sceneId) {
         if (sceneId === 'desert' && isNight(time)) sceneId = 'desert_night';
+        return { sceneId, shadeK, explicit: false };
     }
 
-    /* 3. Время суток: ночь не должна становиться «облачным днём». */
-    if (!sceneId) sceneId = timeScene(time);
+    /* 3. Fallback: время суток, затем нейтральная погода. */
+    const byTime = timeScene(time);
+    if (byTime) return { sceneId: byTime, shadeK, explicit: false };
+    if (mild) return { sceneId: mild, shadeK, explicit: false };
 
-    /* 4. Любые слова из места, тона и доп. полей — по keywords сцен. */
-    if (!sceneId) sceneId = keywordScene(state);
-
-    /* 5. Нейтральная погода — только если больше ничего не сказали. */
-    if (!sceneId) sceneId = matchRow(MILD_WEATHER, weather);
-
-    /* 6. Ничего не поняли — не трогаем сцену, которую выбрали руками.
-       Раньше здесь стоял принудительный 'cloudy', и панель с пустыми полями
-       навсегда закрашивала таверну серым «облачно». */
-    if (!sceneId) return null;
-
-    return { sceneId, shadeK };
+    /* 4. Ничего не поняли — не трогаем сцену, которую выбрали руками. */
+    return null;
 }
 
 /** Ключ состояния: по нему видно, изменилась ли сцена. */
@@ -197,5 +220,5 @@ export function panelKey(state) {
               .map((k) => k + '=' + state.custom[k])
               .join(',')
         : '';
-    return [state.weather, state.place, state.timeOfDay, state.mood, custom].map(norm).join('|');
+    return [state.weather, state.place, state.timeOfDay, state.mood, state.aura || '', custom].map(norm).join('|');
 }
