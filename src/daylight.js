@@ -84,10 +84,10 @@ export function phaseFromText(text) {
     const t = String(text ?? '').toLowerCase();
     if (!t) return null;
     if (/ноч|полноч|night|natt|ніч/.test(t)) return 'night';
-    if (/рассвет|утр|dawn|morning|morgon|ранок/.test(t)) return 'dawn';
-    if (/сумерк|dusk|twilight|сутін/.test(t)) return 'dusk';
-    if (/закат|вечер|sunset|evening|kväll|вечір/.test(t)) return 'sunset';
-    if (/день|полдень|day|noon/.test(t)) return 'day';
+    if (/рассвет|утр|dawn|morning|gryning|morgon|світанок|ранок/.test(t)) return 'dawn';
+    if (/сумерк|dusk|twilight|skymning|сутін/.test(t)) return 'dusk';
+    if (/закат|вечер|sunset|evening|solnedgång|kväll|захід|вечір/.test(t)) return 'sunset';
+    if (/день|полдень|day|noon|dag/.test(t)) return 'day';
     return null;
 }
 

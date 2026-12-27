@@ -186,6 +186,8 @@ export class Engine {
         /* Сутки: час 0–24 из Scene Panel (или из времени суток), затемняем небо. */
         this.dayCycle = true;
         this.hour = null;
+        /* Ручная фаза освещает сцену, даже если «сутки по часам» выключены. */
+        this.dayForce = false;
         this.phase = null;
         this.kickAmt = 0;
 
@@ -613,11 +615,13 @@ export class Engine {
         this._applyDay();
     }
 
-    /** @param {number|null} hour 0–24; null — не подкрашивать */
-    setHour(hour) {
+    /** @param {number|null} hour 0–24; null — не подкрашивать. @param {boolean} [force] — светить даже при выключенном dayCycle (ручная фаза) */
+    setHour(hour, force = false) {
         const v = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : null;
-        if (v === this.hour) return;
+        const f = !!force && v !== null;
+        if (v === this.hour && f === this.dayForce) return;
         this.hour = v;
+        this.dayForce = f;
         this._applyDay();
     }
 
@@ -625,7 +629,7 @@ export class Engine {
         const el = this.nodes?.day;
         if (!el) return;
         const glows = this.nodes?.dayGlows || [];
-        if (!this.dayCycle || this.hour === null) {
+        if ((!this.dayCycle && !this.dayForce) || this.hour === null) {
             el.style.opacity = '0';
             for (const g of glows) g.classList.remove('on');
             this.phase = null;

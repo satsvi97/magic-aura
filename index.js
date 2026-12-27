@@ -671,7 +671,7 @@ function syncHour(state) {
     const on = settings.dayCycle !== false;
     const lit = !!settings.enabled && ts.hour != null && (on || ts.manual);
     currentTime = { ...ts, lighting: lit, dayCycle: on };
-    engine.setHour(lit ? ts.hour : null);
+    engine.setHour(lit ? ts.hour : null, !!ts.manual);
     try {
         ui?.refreshDaylight?.();
     } catch {
