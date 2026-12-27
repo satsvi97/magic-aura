@@ -11,6 +11,8 @@
  * чтобы кадр собирался предсказуемо и без лишних пересчётов.
  */
 
+import { phaseForHour } from './daylight.js';
+
 const DPR_CAP = 1.5;
 /* Потолок пиксельного буфера: 4K-монитор не должен получать канву на 8 Мпикс. */
 const MAX_PIXELS = 3200000;
@@ -184,6 +186,7 @@ export class Engine {
         /* Сутки: час 0–24 из Scene Panel (или из времени суток), затемняем небо. */
         this.dayCycle = true;
         this.hour = null;
+        this.phase = null;
         this.kickAmt = 0;
 
         this._frame = this._frame.bind(this);
@@ -207,7 +210,13 @@ export class Engine {
         root.className = 'atmos-root off';
         root.innerHTML = `
             <div class="atmos-sky"></div>
-            <div class="atmos-day"></div>
+            <div class="atmos-day">
+                <div class="atmos-day-glow" data-day="dawn"></div>
+                <div class="atmos-day-glow" data-day="day"></div>
+                <div class="atmos-day-glow" data-day="sunset"></div>
+                <div class="atmos-day-glow" data-day="dusk"></div>
+                <div class="atmos-day-glow" data-day="night"></div>
+            </div>
             <div class="atmos-paper"></div>
             <div class="atmos-flash"></div>
         `;
@@ -276,6 +285,7 @@ export class Engine {
         this.nodes = {
             sky: root.querySelector('.atmos-sky'),
             day: root.querySelector('.atmos-day'),
+            dayGlows: [...root.querySelectorAll('.atmos-day-glow')],
             paper: root.querySelector('.atmos-paper'),
             flash: root.querySelector('.atmos-flash'),
             debug: fx.querySelector('.atmos-debug'),
@@ -614,13 +624,22 @@ export class Engine {
     _applyDay() {
         const el = this.nodes?.day;
         if (!el) return;
+        const glows = this.nodes?.dayGlows || [];
         if (!this.dayCycle || this.hour === null) {
             el.style.opacity = '0';
+            for (const g of glows) g.classList.remove('on');
+            this.phase = null;
+            this.root?.removeAttribute('data-day-phase');
             return;
         }
         const [r, g, b, a] = tintForHour(this.hour);
         el.style.background = `rgb(${r},${g},${b})`;
         el.style.opacity = String(a);
+        /* Фаза суток: рассвет / день / закат / сумерки / ночь — свой градиент. */
+        const phase = phaseForHour(this.hour);
+        this.phase = phase;
+        for (const glow of glows) glow.classList.toggle('on', glow.dataset.day === phase);
+        this.root?.setAttribute('data-day-phase', phase || '');
     }
 
     /** Порыв: краткий общий «ветер» для падающих эффектов. */

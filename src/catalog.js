@@ -8,6 +8,7 @@
 import { SCENES, SCENE_BY_ID } from './scenes.js';
 import { EFFECT_META } from './maker.js';
 import { SOUNDS, SOUND_BY_ID } from './sound.js';
+import { DAY_PHASES } from './daylight.js';
 
 export const GROUP_LABELS = {
     precip: 'Погода',
@@ -216,6 +217,15 @@ export function getCatalog() {
         })),
         overlays: [...overlayMap.values()],
         sounds: SOUNDS.map((s) => ({ id: s.id, name: s.name, icon: s.icon, group: s.group, volume: s.volume })),
+        daylight: DAY_PHASES.map((p) => ({
+            id: p.id,
+            label: p.label,
+            icon: p.icon,
+            accent: p.accent,
+            from: p.from,
+            to: p.to,
+            hint: p.hint,
+        })),
         scenes: SCENES.map((scene) => {
             const d = describeScene(scene);
             return {

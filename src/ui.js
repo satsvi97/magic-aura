@@ -24,7 +24,7 @@ const esc = (v) =>
         .replace(/"/g, '&quot;');
 
 export function createUI(api) {
-    const nodes = { panel: null, chips: [], fab: null, pop: null, popChips: [] };
+    const nodes = { panel: null, chips: [], fab: null, pop: null, popChips: [], dayPill: null, dayPop: null };
     let listSig = '';
 
     function scenesHtml(scope, mode = 'builtin') {
@@ -172,6 +172,117 @@ export function createUI(api) {
         }
     }
 
+    /* ---------- время суток и освещение ---------- */
+
+    function timeState() {
+        try {
+            return api.getTimeState ? api.getTimeState() : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function dayPanelHtml(scope) {
+        const ts = timeState();
+        if (!ts) return '';
+        const autoOn = (ts.override || 'auto') === 'auto';
+        let srcNote = '';
+        if (ts.phaseId) {
+            if (ts.source === 'manual') srcNote = 'выбрано вручную';
+            else if (ts.source === 'clock') srcNote = 'Scene Panel · часы сессии';
+            else if (ts.source === 'text') srcNote = 'Scene Panel · по описанию сцены';
+        }
+        const autoNote = ts.auto
+            ? `Авто из Scene Panel: ${ts.auto.icon} ${ts.auto.label}${ts.auto.timeText ? ' · ' + ts.auto.timeText : ''}`
+            : 'Scene Panel пока не задаёт время — выбери фазу вручную.';
+        const lightingNote =
+            ts.dayCycle === false && !ts.manual
+                ? 'Освещение по времени выключено: включи «Сутки по часам сцены» или выбери фазу вручную.'
+                : 'Выбери фазу — свет изменится сразу. «Авто» вернёт отслеживание по Scene Panel.';
+        const phaseButtons = (ts.phases || [])
+            .map((p) => {
+                const on = (ts.override || 'auto') === p.id;
+                return (
+                    `<button type="button" class="atmos-day-phase${on ? ' on' : ''}" data-day-phase="${esc(p.id)}" title="${esc(p.hint || p.label)}" aria-pressed="${on ? 'true' : 'false'}">` +
+                    `<span class="atmos-day-phase-ico">${esc(p.icon)}</span>` +
+                    `<span class="atmos-day-phase-name">${esc(p.label)}</span>` +
+                    `<span class="atmos-day-phase-time">${esc(p.from)}–${esc(p.to)}</span>` +
+                    `</button>`
+                );
+            })
+            .join('');
+        const nowLabel = ts.phaseId ? ts.label : 'Время не задано';
+        return (
+            `<div class="atmos-day-pop-head"><span class="atmos-day-pop-title">🌗 Время суток и освещение</span>` +
+            (scope === 'pop'
+                ? `<button type="button" class="atmos-pop-off" data-day-close title="Закрыть">✕</button>`
+                : '') +
+            `</div>` +
+            `<div class="atmos-day-now"><span class="atmos-day-now-ico">${esc(ts.icon || '🌗')}</span><span class="atmos-day-now-text">` +
+            `<b>${esc(nowLabel)}</b>${ts.phaseId && ts.timeText ? ` · ${esc(ts.timeText)}` : ''}` +
+            (srcNote ? `<small>${esc(srcNote)}</small>` : '') +
+            `</span></div>` +
+            `<div class="atmos-day-phase-grid">${phaseButtons}</div>` +
+            `<button type="button" class="atmos-day-auto${autoOn ? ' on' : ''}" data-day-phase="auto" aria-pressed="${autoOn ? 'true' : 'false'}">` +
+            `🔄 Авто${ts.auto ? ` — ${ts.auto.icon} ${ts.auto.label}${ts.auto.timeText ? ' · ' + ts.auto.timeText : ''}` : ' — по Scene Panel'}` +
+            `</button>` +
+            `<div class="atmos-day-note">${esc(lightingNote)}${!autoOn ? ' ' + esc(autoNote) : ''}</div>`
+        );
+    }
+
+    function renderDaylight() {
+        const ts = timeState();
+        const s = api.getSettings();
+        if (nodes.dayPill) {
+            const show = !!s.enabled && !!ts && ts.showBadge !== false;
+            nodes.dayPill.classList.toggle('hidden', !show);
+            nodes.dayPill.classList.toggle('left', s.fabPos === 'left');
+            if (ts) {
+                nodes.dayPill.dataset.phase = ts.phaseId || 'none';
+                nodes.dayPill.classList.toggle('off', !ts.lighting);
+                nodes.dayPill.classList.toggle('open', !nodes.dayPop?.classList.contains('hidden'));
+                const label = ts.phaseId ? ts.label : 'Время суток';
+                const time = ts.phaseId ? ts.timeText || '' : 'не задано';
+                nodes.dayPill.innerHTML =
+                    `<span class="atmos-day-pill-ico">${esc(ts.icon || '🌗')}</span>` +
+                    `<span class="atmos-day-pill-name">${esc(label)}</span>` +
+                    (time ? `<span class="atmos-day-pill-time">· ${esc(time)}</span>` : '');
+                nodes.dayPill.title = ts.phaseId
+                    ? `Время суток: ${label}${time ? ' · ' + time : ''}. Нажми, чтобы выбрать фазу освещения`
+                    : 'Время суток не задано. Нажми, чтобы выбрать фазу освещения';
+            }
+        }
+        if (nodes.dayPop) {
+            nodes.dayPop.classList.toggle('left', s.fabPos === 'left');
+            if (!nodes.dayPop.classList.contains('hidden')) nodes.dayPop.innerHTML = dayPanelHtml('pop');
+        }
+        const host = nodes.panel?.querySelector('[data-day-host="panel"]');
+        if (host) host.innerHTML = dayPanelHtml('panel');
+        if (!s.enabled && nodes.dayPop) nodes.dayPop.classList.add('hidden');
+    }
+
+    function toggleDayPop(force) {
+        if (!nodes.dayPop) return;
+        const showing = !nodes.dayPop.classList.contains('hidden');
+        const show = force ?? !showing;
+        nodes.dayPop.classList.toggle('hidden', !show);
+        if (show) renderDaylight();
+        nodes.dayPill?.classList.toggle('open', show);
+    }
+
+    function onDayClick(e) {
+        if (e.target.closest?.('[data-day-close]')) {
+            toggleDayPop(false);
+            return true;
+        }
+        const phaseBtn = e.target.closest?.('[data-day-phase]');
+        if (phaseBtn) {
+            api.setDayPhase?.(phaseBtn.dataset.dayPhase);
+            return true;
+        }
+        return false;
+    }
+
     /* ---------- панель настроек ---------- */
 
     function mountPanel(host) {
@@ -222,6 +333,10 @@ export function createUI(api) {
                         <summary>🎚 Звук · микшер</summary>
                         <div class="atmos-mix-panel" data-atmos-mix-host="panel"></div>
                     </details>
+                    <div class="atmos-day-settings">
+                        <div class="atmos-day-settings-title">🌗 Время суток и освещение</div>
+                        <div class="atmos-day-panel" data-day-host="panel"></div>
+                    </div>
                     <div class="atmos-modes">
                         <span class="atmos-modes-label">Эффекты</span>
                         <div class="atmos-seg">
@@ -262,6 +377,7 @@ export function createUI(api) {
                         <label class="atmos-check atmos-desktop-only"><input type="checkbox" data-atmos="parallax"><span></span>Параллакс от мыши</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="interactive"><span></span>Реакция на сообщения</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="dayCycle"><span></span>Сутки по часам сцены</label>
+                        <label class="atmos-check atmos-desktop-only"><input type="checkbox" data-atmos="showDayBadge"><span></span>Плашка времени суток на экране</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="autoMood"><span></span>Реагировать на текст</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="perChat"><span></span>Сцена у каждого чата</label>
                         <label class="atmos-check atmos-desktop-only"><input type="checkbox" data-atmos="showFab"><span></span>Кнопка на экране</label>
@@ -290,6 +406,7 @@ export function createUI(api) {
 
         panel.addEventListener('click', (e) => {
             if (onMixerClick(e)) return;
+            if (onDayClick(e)) return;
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
                 const id = chip.dataset.atmosScene;
@@ -470,6 +587,23 @@ export function createUI(api) {
         box.appendChild(mixer);
         nodes.mixer = mixer;
 
+        const dayPill = document.createElement('button');
+        dayPill.type = 'button';
+        dayPill.id = 'atmos-daylight';
+        dayPill.className = 'atmos-daylight hidden';
+        dayPill.title = 'Время суток и освещение';
+        dayPill.setAttribute('aria-label', 'Время суток и освещение');
+        box.appendChild(dayPill);
+        nodes.dayPill = dayPill;
+
+        const dayPop = document.createElement('div');
+        dayPop.id = 'atmos-daylight-pop';
+        dayPop.className = 'atmos-daylight-pop hidden';
+        dayPop.setAttribute('role', 'dialog');
+        dayPop.setAttribute('aria-label', 'Время суток и освещение');
+        box.appendChild(dayPop);
+        nodes.dayPop = dayPop;
+
         fab.addEventListener('click', () => togglePop());
         mixTab.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -477,6 +611,16 @@ export function createUI(api) {
         });
         mixer.addEventListener('click', (e) => { onMixerClick(e); });
         mixer.addEventListener('input', (e) => { onMixerInput(e); });
+        dayPill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleDayPop();
+        });
+        dayPop.addEventListener('click', (e) => { onDayClick(e); });
+        document.addEventListener('pointerdown', (e) => {
+            if (!nodes.dayPop || nodes.dayPop.classList.contains('hidden')) return;
+            if (e.target.closest('#atmos-daylight-pop') || e.target.closest('#atmos-daylight')) return;
+            toggleDayPop(false);
+        });
         pop.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
@@ -565,7 +709,7 @@ export function createUI(api) {
                 if (out) out.textContent = sl.fmt(v);
             }
 
-            for (const key of ['lite', 'autoMood', 'perChat', 'showFab', 'debug', 'syncPanel', 'autoCompose', 'parallax', 'interactive', 'dayCycle']) {
+            for (const key of ['lite', 'autoMood', 'perChat', 'showFab', 'showDayBadge', 'debug', 'syncPanel', 'autoCompose', 'parallax', 'interactive', 'dayCycle']) {
                 const el = p.querySelector(`[data-atmos="${key}"]`);
                 if (el) el.checked = !!s[key];
             }
@@ -615,6 +759,7 @@ export function createUI(api) {
             }
         }
         renderMixers();
+        renderDaylight();
     }
 
     function refreshScenes() {
@@ -622,5 +767,5 @@ export function createUI(api) {
         refresh();
     }
 
-    return { mountPanel, mountFab, refresh, refreshScenes, togglePop };
+    return { mountPanel, mountFab, refresh, refreshScenes, togglePop, refreshDaylight: renderDaylight };
 }

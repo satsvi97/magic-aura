@@ -148,6 +148,51 @@
     transition: opacity 3.5s ease, background 3.5s ease;
 }
 
+/* Фазовое освещение: пять слоёв внутри .atmos-day, переключаются плавно.
+   Базовый тонирующий слой (background у .atmos-day) остаётся для плавного
+   перехода между часами, а градиенты дают заметный свет каждой фазы. */
+.atmos-day-glow {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 2.8s ease;
+    pointer-events: none;
+}
+
+.atmos-day-glow.on {
+    opacity: 1;
+}
+
+.atmos-day-glow[data-day='dawn'] {
+    background:
+        radial-gradient(120% 82% at 50% 104%, rgba(255, 166, 112, 0.56) 0%, rgba(255, 120, 124, 0.27) 38%, transparent 70%),
+        linear-gradient(180deg, rgba(82, 80, 158, 0.26) 0%, transparent 56%);
+}
+
+.atmos-day-glow[data-day='day'] {
+    background:
+        radial-gradient(110% 70% at 50% -4%, rgba(255, 244, 210, 0.44) 0%, rgba(255, 226, 164, 0.14) 44%, transparent 74%),
+        linear-gradient(180deg, rgba(255, 236, 190, 0.16) 0%, transparent 58%);
+}
+
+.atmos-day-glow[data-day='sunset'] {
+    background:
+        radial-gradient(120% 90% at 76% 104%, rgba(255, 112, 72, 0.62) 0%, rgba(255, 82, 112, 0.3) 36%, transparent 70%),
+        linear-gradient(158deg, rgba(96, 42, 100, 0.28) 0%, transparent 56%);
+}
+
+.atmos-day-glow[data-day='dusk'] {
+    background:
+        radial-gradient(112% 86% at 50% 104%, rgba(124, 86, 196, 0.54) 0%, rgba(78, 54, 146, 0.32) 40%, transparent 76%),
+        linear-gradient(180deg, rgba(28, 26, 88, 0.4) 0%, transparent 62%);
+}
+
+.atmos-day-glow[data-day='night'] {
+    background:
+        radial-gradient(95% 84% at 72% 4%, rgba(140, 162, 226, 0.22) 0%, transparent 46%),
+        linear-gradient(180deg, rgba(10, 12, 48, 0.46) 0%, rgba(8, 10, 34, 0.24) 55%, rgba(4, 4, 18, 0.5) 100%);
+}
+
 /* Вспышка на входящее сообщение: тёплый ореол снизу, гаснет за секунду. */
 .atmos-flash {
     opacity: 0;
@@ -3100,6 +3145,312 @@
        там звук регулируется в панели настроек расширения */
     .atmos-mix-tab,
     .atmos-mixer {
+        display: none !important;
+    }
+}
+
+/* ============================================================
+   Время суток и освещение (0.16.2 / 0.17.0)
+   ============================================================ */
+
+/* плашка у облачка */
+.atmos-daylight {
+    position: absolute;
+    right: 60px;
+    bottom: 96px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--at-line);
+    background: linear-gradient(160deg, rgba(25, 20, 40, 0.93), rgba(16, 12, 24, 0.93));
+    color: var(--at-text-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 8px 22px rgba(4, 2, 10, 0.45), inset 0 1px 0 rgba(184, 184, 255, 0.08);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, opacity 0.25s ease;
+}
+
+.atmos-daylight.left {
+    left: 60px;
+    right: auto;
+}
+
+.atmos-daylight.hidden {
+    display: none;
+}
+
+.atmos-daylight:hover,
+.atmos-daylight.open {
+    border-color: var(--at-gold);
+    color: #fff3dd;
+}
+
+.atmos-daylight.off {
+    opacity: 0.58;
+}
+
+.atmos-daylight[data-phase='dawn'] {
+    --day-accent: #ffb38a;
+    border-color: rgba(255, 179, 138, 0.55);
+    box-shadow: 0 0 26px rgba(255, 164, 112, 0.2), 0 8px 22px rgba(4, 2, 10, 0.45);
+}
+
+.atmos-daylight[data-phase='day'] {
+    --day-accent: #ffe2a0;
+    border-color: rgba(255, 226, 160, 0.5);
+    box-shadow: 0 0 26px rgba(255, 226, 160, 0.14), 0 8px 22px rgba(4, 2, 10, 0.45);
+}
+
+.atmos-daylight[data-phase='sunset'] {
+    --day-accent: #ff9a72;
+    border-color: rgba(255, 154, 114, 0.55);
+    box-shadow: 0 0 26px rgba(255, 112, 72, 0.2), 0 8px 22px rgba(4, 2, 10, 0.45);
+}
+
+.atmos-daylight[data-phase='dusk'] {
+    --day-accent: #b8a0ff;
+    border-color: rgba(184, 160, 255, 0.5);
+    box-shadow: 0 0 26px rgba(124, 86, 196, 0.22), 0 8px 22px rgba(4, 2, 10, 0.45);
+}
+
+.atmos-daylight[data-phase='night'] {
+    --day-accent: #9db4ff;
+    border-color: rgba(157, 180, 255, 0.45);
+    box-shadow: 0 0 26px rgba(80, 100, 200, 0.18), 0 8px 22px rgba(4, 2, 10, 0.45);
+}
+
+.atmos-day-pill-ico {
+    font-size: 15px;
+    line-height: 1;
+}
+
+.atmos-day-pill-name {
+    color: inherit;
+}
+
+.atmos-day-pill-time {
+    color: var(--day-accent, var(--at-muted));
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
+}
+
+/* всплывающая панель фаз */
+.atmos-daylight-pop {
+    position: absolute;
+    right: 14px;
+    bottom: 140px;
+    z-index: 5;
+    width: 330px;
+    max-height: min(72vh, 560px);
+    overflow: auto;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--at-line);
+    background: linear-gradient(168deg, rgba(25, 20, 40, 0.985), rgba(16, 12, 24, 0.985));
+    box-shadow: var(--at-shadow);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--at-text);
+    font-family: inherit;
+    pointer-events: auto;
+}
+
+.atmos-daylight-pop.left {
+    left: 14px;
+    right: auto;
+}
+
+.atmos-daylight-pop.hidden {
+    display: none;
+}
+
+.atmos-day-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.atmos-day-pop-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--at-text);
+}
+
+.atmos-day-now {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 9px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    border: 1px solid var(--at-line);
+    background: rgba(184, 184, 255, 0.05);
+}
+
+.atmos-day-now-ico {
+    flex: 0 0 auto;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.atmos-day-now-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--at-text-2);
+}
+
+.atmos-day-now-text b {
+    color: #fff3dd;
+    font-weight: 600;
+}
+
+.atmos-day-now-text small {
+    font-size: 10px;
+    color: var(--at-muted);
+}
+
+.atmos-day-phase-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.atmos-day-phase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 8px 2px 7px;
+    border-radius: 10px;
+    border: 1px solid var(--at-line);
+    background: rgba(184, 184, 255, 0.04);
+    color: var(--at-text-2);
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.atmos-day-phase:hover {
+    border-color: var(--at-gold);
+    color: #fff;
+}
+
+.atmos-day-phase.on {
+    border-color: var(--at-gold);
+    background: linear-gradient(160deg, rgba(232, 195, 150, 0.22), rgba(184, 184, 255, 0.1));
+    color: #fff3dd;
+    box-shadow: inset 0 0 0 1px rgba(232, 195, 150, 0.18), 0 0 16px rgba(232, 195, 150, 0.12);
+}
+
+.atmos-day-phase-ico {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.atmos-day-phase-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.atmos-day-phase-time {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 8px;
+    line-height: 1.2;
+    color: var(--at-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.atmos-day-phase.on .atmos-day-phase-time {
+    color: rgba(232, 195, 150, 0.85);
+}
+
+.atmos-day-auto {
+    width: 100%;
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--at-line);
+    background: rgba(184, 184, 255, 0.04);
+    color: var(--at-text-2);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.atmos-day-auto:hover {
+    border-color: var(--at-gold);
+    color: #fff;
+}
+
+.atmos-day-auto.on {
+    border-color: rgba(232, 195, 150, 0.5);
+    background: rgba(232, 195, 150, 0.08);
+    color: var(--at-gold);
+}
+
+.atmos-day-note {
+    margin-top: 8px;
+    font-size: 10px;
+    line-height: 1.45;
+    color: var(--at-muted);
+}
+
+/* блок в панели настроек */
+#atmos-settings .atmos-day-settings {
+    margin-top: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--at-line);
+    border-radius: 12px;
+    background: rgba(184, 184, 255, 0.04);
+}
+
+#atmos-settings .atmos-day-settings-title {
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--at-gold);
+}
+
+#atmos-settings .atmos-day-pop-head {
+    display: none;
+}
+
+@media (max-width: 1000px) {
+    /* на телефоне плашка-поповер скрыта — время суток и освещение есть в настройках */
+    .atmos-daylight,
+    .atmos-daylight-pop {
         display: none !important;
     }
 }

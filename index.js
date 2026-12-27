@@ -10,6 +10,14 @@ import { createUI } from './src/ui.js';
 import { createMaker, sanitizeCustomScene } from './src/maker.js';
 import { readPanelState, deriveAtmosphere, panelKey, auraHint, moodShade } from './src/scenepanel.js';
 import { createSoundEngine, sanitizeSounds, SOUND_BY_ID } from './src/sound.js';
+import {
+    DAY_PHASES,
+    DAY_PHASE_BY_ID,
+    phaseForHour,
+    phaseFromText,
+    hourForPhase,
+    formatHour,
+} from './src/daylight.js';
 import { describeScene as describeSceneById, getCatalog as buildCatalog } from './src/catalog.js';
 import { composeAtmosphere } from './src/compose.js';
 
@@ -32,6 +40,10 @@ const DEFAULTS = {
     parallax: true,
     interactive: true,
     dayCycle: true,
+    /* Время суток: auto — по Scene Panel; иначе ручная фаза
+       (dawn/day/sunset/dusk/night) и своя плашка на экране. */
+    dayPhase: 'auto',
+    showDayBadge: true,
     /* Звук: общий выключатель, мастер-громкость и персональные громкости
        звуков по сценам: { [sceneId]: { rain: 0.4, ... } }. */
     soundOn: true,
@@ -182,7 +194,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.16.1';
+const VERSION = '0.17.0';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -400,6 +412,8 @@ const ui = createUI({
     setSoundOn: (on) => setSoundOn(on),
     setSoundMaster: (v) => setSoundMaster(v),
     setSoundLayerVolume: (id, v) => setSoundLayerVolume(id, v),
+    getTimeState: () => timeUiState(),
+    setDayPhase: (id) => setDayPhase(id),
     patch: (key, value) => {
         settings[key] = value;
         persist();
@@ -514,6 +528,7 @@ function applyScene(id, opts = {}) {
     }
 
     applySounds(settings.enabled && scene ? scene : null);
+    syncHour();
 
     if (opts.save !== false) {
         rememberChat();
@@ -573,43 +588,152 @@ let panelKeyCache = '';
 let lastAuraHint = null;
 
 /**
- * Час суток из панели: точные часы сессии, если они есть, иначе — по тексту
- * «ночь / рассвет / день / закат». Без панели час не задаём, и небо не трогаем.
+ * Авто-время из Scene Panel: точные часы сессии (если их задали, clockSet),
+ * иначе — текст времени суток («утро», «вечер», «сумерки», «ночь»…).
  */
-function panelHour(state) {
+function autoTimeInfo(state) {
     if (!state) return null;
-    // Часы сессии учитываем только если их реально задали вручную (clockSet).
-    // Иначе значение по умолчанию 00:00 перебивало бы текст «вечер/утро».
     if (state.clockSet === true) {
         const h = Number(state.sessionHour);
         if (Number.isFinite(h) && state.sessionHour !== '' && state.sessionHour != null) {
-            return h + (Number(state.sessionMinute) || 0) / 60;
+            const hour = (((h + (Number(state.sessionMinute) || 0) / 60) % 24) + 24) % 24;
+            return { phaseId: phaseForHour(hour), hour, source: 'clock', timeText: formatHour(hour) };
         }
     }
-    const t = String(state.timeOfDay || '').toLowerCase();
-    if (!t) return null;
-    if (/ноч|полноч|night|natt|ніч/.test(t)) return 23;
-    if (/рассвет|утр|dawn|morning|morgon|ранок/.test(t)) return 6;
-    if (/закат|вечер|сумерк|sunset|evening|dusk|kväll|вечір/.test(t)) return 19;
-    if (/день|полдень|day|noon/.test(t)) return 12;
-    return null;
+    const raw = String(state.timeOfDay || '').trim();
+    if (!raw) return null;
+    const phaseId = phaseFromText(raw);
+    if (!phaseId) return null;
+    return { phaseId, hour: hourForPhase(phaseId), source: 'text', timeText: raw };
 }
 
-function syncHour(state) {
-    if (!settings.dayCycle) {
-        engine.setHour(null);
-        return;
+/** Итог времени суток: ручная фаза (если выбрана) или авто из Scene Panel. */
+function resolveTimeInfo(state) {
+    const manualId =
+        settings.dayPhase && settings.dayPhase !== 'auto' && DAY_PHASE_BY_ID.has(settings.dayPhase)
+            ? settings.dayPhase
+            : null;
+    const auto = autoTimeInfo(state || readPanelState(chatMeta()));
+    if (manualId) {
+        const p = DAY_PHASE_BY_ID.get(manualId);
+        return {
+            phaseId: manualId,
+            label: p.label,
+            icon: p.icon,
+            accent: p.accent,
+            hour: hourForPhase(manualId),
+            source: 'manual',
+            manual: true,
+            timeText: 'вручную',
+            autoPhaseId: auto?.phaseId || null,
+            autoHour: auto?.hour ?? null,
+            autoSource: auto?.source || null,
+            autoText: auto?.timeText || '',
+        };
     }
-    engine.setHour(panelHour(state || readPanelState(chatMeta())));
+    if (auto) {
+        const p = DAY_PHASE_BY_ID.get(auto.phaseId) || {};
+        return {
+            phaseId: auto.phaseId,
+            label: p.label || '',
+            icon: p.icon || '🌗',
+            accent: p.accent || '',
+            hour: auto.hour,
+            source: auto.source,
+            manual: false,
+            timeText: auto.source === 'clock' ? auto.timeText : auto.timeText || '',
+            autoPhaseId: auto.phaseId,
+            autoHour: auto.hour,
+            autoSource: auto.source,
+            autoText: auto.timeText || '',
+        };
+    }
+    return {
+        phaseId: null,
+        label: 'Время не задано',
+        icon: '🌗',
+        accent: '',
+        hour: null,
+        source: 'none',
+        manual: false,
+        timeText: '',
+        autoPhaseId: null,
+        autoHour: null,
+        autoSource: null,
+        autoText: '',
+    };
+}
+
+let currentTime = null;
+
+function syncHour(state) {
+    const ts = resolveTimeInfo(state);
+    const on = settings.dayCycle !== false;
+    const lit = !!settings.enabled && ts.hour != null && (on || ts.manual);
+    currentTime = { ...ts, lighting: lit, dayCycle: on };
+    engine.setHour(lit ? ts.hour : null);
+    try {
+        ui?.refreshDaylight?.();
+    } catch {
+        /* UI ещё не готов */
+    }
+}
+
+/** Состояние времени суток для плашки, панели и публичного API. */
+function timeUiState() {
+    const ts = currentTime || resolveTimeInfo();
+    const autoP = ts.autoPhaseId ? DAY_PHASE_BY_ID.get(ts.autoPhaseId) : null;
+    return {
+        phaseId: ts.phaseId,
+        label: ts.label,
+        icon: ts.icon,
+        accent: ts.accent,
+        hour: ts.hour,
+        timeText: ts.timeText,
+        source: ts.source,
+        manual: !!ts.manual,
+        lighting: !!ts.lighting,
+        dayCycle: settings.dayCycle !== false,
+        override: settings.dayPhase || 'auto',
+        showBadge: settings.showDayBadge !== false,
+        auto: autoP
+            ? {
+                  phaseId: ts.autoPhaseId,
+                  label: autoP.label,
+                  icon: autoP.icon,
+                  timeText: ts.autoSource === 'clock' ? formatHour(ts.autoHour) : ts.autoText,
+              }
+            : null,
+        phases: DAY_PHASES.map((p) => ({
+            id: p.id,
+            label: p.label,
+            icon: p.icon,
+            accent: p.accent,
+            from: p.from,
+            to: p.to,
+            hint: p.hint,
+        })),
+    };
+}
+
+function setDayPhase(id) {
+    const next = id && DAY_PHASE_BY_ID.has(id) ? id : 'auto';
+    settings.dayPhase = next;
+    persist();
+    syncHour();
+    ui.refresh();
+    if (next === 'auto') toast('Время суток: авто по Scene Panel');
+    else toast(`Время суток: ${DAY_PHASE_BY_ID.get(next).label} (вручную)`);
 }
 
 function syncFromPanel(force = false, fresh = false) {
-    if (!ctx || !settings.enabled || !settings.syncPanel) return;
+    if (!ctx) return;
     const state = readPanelState(chatMeta());
-    if (!state) return;
 
-    /* Сутки обновляем всегда: час может смениться без смены погоды и места. */
+    /* Время суток обновляем всегда: фаза может смениться без смены погоды и места. */
     syncHour(state);
+    if (!settings.enabled || !settings.syncPanel) return;
+    if (!state) return;
 
     const key = panelKey(state);
     if (!force && !fresh && key === panelKeyCache) return;
@@ -695,6 +819,21 @@ function apiState() {
         parallax: !!settings.parallax,
         interactive: !!settings.interactive,
         dayCycle: !!settings.dayCycle,
+        dayPhase: settings.dayPhase || 'auto',
+        showDayBadge: settings.showDayBadge !== false,
+        time: (() => {
+            const t = timeUiState();
+            return {
+                phaseId: t.phaseId,
+                label: t.label,
+                icon: t.icon,
+                timeText: t.timeText,
+                source: t.source,
+                manual: t.manual,
+                lighting: t.lighting,
+                auto: t.auto,
+            };
+        })(),
         quality: settings.quality || 'auto',
         qualityLevel: engine.profileName(),
         panel: Boolean(readPanelState(chatMeta())),
@@ -781,6 +920,14 @@ const api = {
     setSoundVolume(v) {
         setSoundMaster(v);
         return settings.soundVolume;
+    },
+    /* Время суток: авто из Scene Panel или ручная фаза для плашки и освещения. */
+    getTimeState() {
+        return timeUiState();
+    },
+    setDayPhase(id) {
+        setDayPhase(id);
+        return settings.dayPhase;
     },
 };
 
