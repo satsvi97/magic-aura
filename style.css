@@ -640,7 +640,7 @@
 
 .atmos-fab {
     position: absolute;
-    right: 14px;
+    right: calc(14px + var(--atmos-sp-shift, 0px));
     bottom: 96px;
     z-index: 2;
     width: 36px;
@@ -702,7 +702,7 @@
 
 .atmos-pop {
     position: absolute;
-    right: 14px;
+    right: calc(14px + var(--atmos-sp-shift, 0px));
     bottom: 140px;
     z-index: 3;
     width: 268px;
@@ -2684,7 +2684,7 @@
 
 .atmos-mix-tab {
     position: absolute;
-    right: 292px;
+    right: calc(292px + var(--atmos-sp-shift, 0px));
     bottom: 140px;
     z-index: 3;
     display: inline-flex;
@@ -2745,7 +2745,7 @@
 
 .atmos-mixer {
     position: absolute;
-    right: 292px;
+    right: calc(292px + var(--atmos-sp-shift, 0px));
     bottom: 184px;
     z-index: 3;
     width: 268px;
@@ -3156,7 +3156,7 @@
 /* плашка у облачка */
 .atmos-daylight {
     position: absolute;
-    right: 60px;
+    right: calc(60px + var(--atmos-sp-shift, 0px));
     bottom: 96px;
     z-index: 3;
     display: inline-flex;
@@ -3250,7 +3250,7 @@
 /* всплывающая панель фаз */
 .atmos-daylight-pop {
     position: absolute;
-    right: 14px;
+    right: calc(14px + var(--atmos-sp-shift, 0px));
     bottom: 140px;
     z-index: 5;
     width: 330px;

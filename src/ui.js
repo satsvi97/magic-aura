@@ -283,6 +283,33 @@ export function createUI(api) {
         return false;
     }
 
+    /* Если плавающая карточка Scene Panel стоит у правого края, наши правые
+       элементы (облачко, плашка времени, меню, микшер, панель фаз) уезжают
+       левее, чтобы не оказаться под ней (у Scene Panel z-index выше). */
+    function syncScenePanelOffset() {
+        const ui = nodes.ui;
+        if (!ui) return;
+        let shift = 0;
+        try {
+            const s = api.getSettings();
+            const sf = document.getElementById('scene_panel_float');
+            if (sf && s.fabPos !== 'left') {
+                const cs = getComputedStyle(sf);
+                if (cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity || 1) > 0.05) {
+                    const sr = sf.getBoundingClientRect();
+                    const ur = ui.getBoundingClientRect();
+                    if (sr.width > 0 && sr.height > 0 && sr.right > ur.right - 380 && sr.left < ur.right) {
+                        shift = Math.max(0, Math.ceil(ur.right - sr.left + 12));
+                    }
+                }
+            }
+        } catch {
+            /* чужое расширение не должно ломать UI */
+        }
+        ui.style.setProperty('--atmos-sp-shift', shift + 'px');
+        ui.classList.toggle('sp-shifted', shift > 0);
+    }
+
     /* ---------- панель настроек ---------- */
 
     function mountPanel(host) {
@@ -621,6 +648,8 @@ export function createUI(api) {
             if (e.target.closest('#atmos-daylight-pop') || e.target.closest('#atmos-daylight')) return;
             toggleDayPop(false);
         });
+        window.addEventListener('resize', syncScenePanelOffset, { passive: true });
+        setInterval(syncScenePanelOffset, 400);
         pop.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
@@ -760,6 +789,7 @@ export function createUI(api) {
         }
         renderMixers();
         renderDaylight();
+        syncScenePanelOffset();
     }
 
     function refreshScenes() {
