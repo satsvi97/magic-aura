@@ -59,10 +59,18 @@ Requires SillyTavern **1.12+**. No API, no external requests, nothing is written
 | `horror` | Horror | cold blue gothic grade, rim-lit branches, crawling fog, ash, crows, tiny red eyes |
 | `frost_night` | Frosty Night | frost overlay frame, light snow, stars |
 | `birthday_party` | Party | slow floating confetti, golden embers, warm shimmer |
+| `magnolia` | Magnolia Town | blossom town, bunting and flags, magnolia petals, butterflies, warm light |
+| `forest_romance` | Woodland Romance | sunlit forest glade, fireflies, leaves, butterflies, dust in the rays |
+| `draw` | Art | wooden frame with brushes, warm studio, light rays, dust |
+| `music` | Music | violin, harp and keys, velvet dusk, bokeh, shimmer |
+| `up` | Aerial Gymnastics | red and white silks, spotlights, bokeh, dust in the light |
+| `ice` | Figure Skating | frosty frame, snow, icy bokeh, shimmer and cold haze |
+| `taverna` | Just a Tavern | wooden frame with lanterns, embers, a wisp of smoke, warm sparks |
+| `bdsm` | BDSM | dark wine-black chain frame, smoke, crimson pulse, embers, heartbeat (18+) |
 
 ### Overlay frames
 
-The pack adds overlay frames to 30 scenes: 16 themes ship separate wide (16:9) and portrait (9:16) files
+The pack adds overlay frames to 38 scenes: 24 themes ship separate wide (16:9) and portrait (9:16) files
 (`overlays/overlay-*-pc.*` / `overlays/overlay-*-phone.*`), the rest use single 16:9 WebP files
 rendered above the chat by `#atmos-overlay` (pointer-events none, `100% 100%`, soft `screen` blend by
 default, `normal` for autumn leaves / sakura petals / horror). Each frame is an entry in the scene's
@@ -91,6 +99,14 @@ default, `normal` for autumn leaves / sakura petals / horror). Each frame is an 
 | `ruine` | cobwebs and dust | 0.82 / screen |
 | `postapocalipse` | post-apocalypse | 0.85 / screen |
 | `rococo` | ballroom drapes | 0.95 / normal |
+| `magnolia` | blossom town | 0.93 / normal |
+| `forest_romance` | forest glade | 0.94 / normal |
+| `draw` | artist's studio | 0.95 / normal |
+| `music` | music room | 0.95 / normal |
+| `up` | aerial silks | 0.95 / normal |
+| `ice` | frost and ice | 0.92 / normal |
+| `taverna` | cozy tavern | 0.95 / normal |
+| `bdsm` | chains and cuffs | 0.95 / normal |
 
 Source PNGs (2688×1512) live in the main `magic-aura/overlays/` folder; the extension uses the smaller
 WebP copies from `magic-aura-dev/overlays/`.

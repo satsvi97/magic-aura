@@ -67,6 +67,13 @@ const PRIORITY = {
     circus: 1.2,
     youkai: 1.2,
     deep: 1.15,
+    magnolia: 1.15,
+    draw: 1.15,
+    music: 1.15,
+    up: 1.2,
+    ice: 1.2,
+    taverna: 1.2,
+    bdsm: 1.2,
 };
 
 /* Поле-подсказка в доп. полях Scene Panel: аура=сакура. */

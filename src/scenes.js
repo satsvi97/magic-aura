@@ -95,6 +95,16 @@ registerSky('teatr', 'radial-gradient(120% 88% at 50% 100%, #5a281b 0%, #2c1420 
 registerSky('lunapark', 'radial-gradient(120% 90% at 50% 0%, #1a2244 0%, #10162a 46%, #07070f 100%)');
 registerSky('maskarad', 'radial-gradient(120% 95% at 50% 28%, #1d3a34 0%, #101c20 42%, #070509 100%)');
 registerSky('circus', 'radial-gradient(120% 90% at 50% 96%, #602c1d 0%, #2c1521 44%, #0b0610 100%)');
+/* 0.18.0: новые темы — тёплые краски для города и леса, бумага для рисования,
+   бархат для музыки, сцена для воздушной гимнастики, лёд, таверна и тёмный БДСМ. */
+registerSky('magnolia', 'radial-gradient(120% 95% at 50% 8%, #6d4633 0%, #3c2836 46%, #150e1a 100%)');
+registerSky('forest_romance', 'radial-gradient(122% 96% at 50% 6%, #4f5c35 0%, #1d362b 46%, #0a1312 100%)');
+registerSky('draw', 'radial-gradient(120% 95% at 50% 18%, #5a4333 0%, #2c201d 46%, #110c0c 100%)');
+registerSky('music', 'radial-gradient(122% 95% at 50% 24%, #4a2034 0%, #251321 46%, #0a060e 100%)');
+registerSky('up', 'radial-gradient(120% 92% at 50% 12%, #6d2c36 0%, #35172a 46%, #100812 100%)');
+registerSky('ice', 'radial-gradient(120% 95% at 50% 20%, #446080 0%, #1d304c 46%, #070c18 100%)');
+registerSky('taverna', 'radial-gradient(96% 72% at 50% 74%, #5c381f 0%, #2d1a21 46%, #0d080c 100%)');
+registerSky('bdsm', 'radial-gradient(120% 95% at 50% 24%, #3e1626 0%, #1d0c17 46%, #070408 100%)');
 
 /* Морозная рамка для сцены «Морозная ночь» — картинка из папки overlays/.
  * Путь строим от модуля, чтобы работало и при установке в third-party. */
@@ -160,6 +170,14 @@ const ORIENT_OVERLAYS = {
     lunapark: ['overlay-lunapark-pc.webp', 'overlay-lunapark-phone.webp'],
     maskarad: ['overlay-maskarad-pc.webp', 'overlay-maskarad-phone.webp'],
     circus: ['overlay-circus-pc.webp', 'overlay-circus-phone.webp'],
+    magnolia: ['overlay-magnolia-pc.webp', 'overlay-magnolia-phone.webp'],
+    forest: ['overlay-forest-pc.webp', 'overlay-forest-phone.webp'],
+    draw: ['overlay-draw-pc.webp', 'overlay-draw-phone.webp'],
+    music: ['overlay-music-pc.webp', 'overlay-music-phone.webp'],
+    up: ['overlay-up-pc.webp', 'overlay-up-phone.webp'],
+    ice: ['overlay-ice-pc.webp', 'overlay-ice-phone.webp'],
+    taverna: ['overlay-taverna-pc.webp', 'overlay-taverna-phone.webp'],
+    bdsm: ['overlay-bdsm-pc.webp', 'overlay-bdsm-phone.webp'],
 };
 for (const [id, [pc, phone]] of Object.entries(ORIENT_OVERLAYS)) {
     if (typeof document !== 'undefined') {
@@ -305,8 +323,8 @@ export const SCENES = [
         keywords: [
             'свеч', 'кабинет', 'библиотек', 'дворец', 'дворц', 'храм', 'комнат',
             'башня', 'башне', 'башни', 'башню', 'башен', 'замок', 'замка', 'замке',
-            'крепост', 'трон', 'подземел', 'трактир', 'таверн',
-            'candle', 'library', 'study', 'warm light', 'tower', 'castle', 'keep', 'tavern',
+            'крепост', 'трон', 'подземел',
+            'candle', 'library', 'study', 'warm light', 'tower', 'castle', 'keep',
         ],
     },
     {
@@ -1023,6 +1041,239 @@ export const SCENES = [
         keywords: [
             'цирк', 'циркач', 'клоун', 'акробат', 'шатёр', 'шатер', 'арена', 'манеж', 'представлен',
             'дрессировщик', 'circus', 'clown', 'acrobat', 'big top', 'ringmaster',
+        ],
+    },
+    /* ---- 0.18.0: Магнолия, лесная романтика, искусство, музыка,
+     * воздушная гимнастика, фигурное катание, таверна и БДСМ ---- */
+    {
+        id: 'magnolia',
+        name: 'Городок Магнолия',
+        icon: '🌸',
+        sky: ['magnolia', { id: 'overlay-magnolia', opacity: 0.93, overlay: true, blend: 'normal' }, { id: 'candlelight', opacity: 0.18 }],
+        grade: { shade: 0.9, tint: 'rgba(150,86,40,.12)' },
+        layers: [
+            { effect: 'bokeh', params: { colors: ['255,214,150', '255,180,196', '255,232,190'], count: 16, size: 1.0 }, intensity: 0.7 },
+            { effect: 'leaves', params: { shape: 'petal', size: 0.8, count: 18, wind: 0.35, colors: ['255,228,236', '246,190,206', '255,244,222'] }, intensity: 0.7 },
+            { effect: 'butterflies', params: { count: 3, size: 0.8, speed: 0.8 }, intensity: 0.6 },
+            { effect: 'dustlight', params: { color: '255,226,180', size: 0.9, reach: 230 }, intensity: 0.75 },
+            { effect: 'motes', params: { color: '255,230,190', size: 0.65 }, intensity: 0.65 },
+            { effect: 'shimmer', params: { color: '255,214,150' }, intensity: 0.45 },
+            { effect: 'pulse', params: { color: '255,196,150', alpha: 0.04, rate: 0.05, y: 0.55, size: 1.4 }, intensity: 0.5 },
+        ],
+        sounds: [
+            { id: 'crowd', volume: 0.18 },
+            { id: 'chimes', volume: 0.18 },
+            { id: 'crickets', volume: 0.14 },
+        ],
+        keywords: [
+            'магнолия', 'магнолии', 'магнолией', 'магнолию', 'городок магнолия', 'магнолия-городок',
+            'мир магнолии', 'магнолія', 'магнолії', 'магнолія-містечко',
+            'городок', 'улочка', 'улочк', 'брусчатк', 'флажк', 'гирлянд', 'летний город', 'тёплый город',
+            'уютный город', 'маленький город', 'провинциальн', 'летняя ярмарка',
+            'magnolia', 'magnolia town', 'small town', 'town square', 'market street', 'bunting',
+            'cobblestone', 'summer town', 'cozy town',
+        ],
+    },
+    {
+        id: 'forest_romance',
+        name: 'Лесная романтика',
+        icon: '🌿',
+        sky: ['forest_romance', { id: 'overlay-forest', opacity: 0.94, overlay: true, blend: 'normal' }, { id: 'candlelight', opacity: 0.16 }],
+        grade: { shade: 0.9, tint: 'rgba(66,92,40,.14)' },
+        layers: [
+            { effect: 'bokeh', params: { colors: ['255,228,160', '190,240,160', '255,214,180'], count: 14, size: 1.05 }, intensity: 0.65 },
+            { effect: 'fireflies', params: { color: '232,255,170', count: 22 }, intensity: 0.75 },
+            { effect: 'leaves', params: { shape: 'leaf', size: 0.8, count: 22, wind: 0.35, colors: ['124,186,104', '92,158,82', '180,204,120', '230,220,140'] }, intensity: 0.65 },
+            { effect: 'butterflies', params: { count: 3, size: 0.85, speed: 0.8 }, intensity: 0.6 },
+            { effect: 'dustlight', params: { color: '255,238,190', size: 0.9, reach: 240 }, intensity: 0.75 },
+            { effect: 'motes', params: { color: '244,236,190', size: 0.65 }, intensity: 0.65 },
+            { effect: 'mist', params: { color: '180,206,170' }, intensity: 0.3 },
+        ],
+        sounds: [
+            { id: 'crickets', volume: 0.28 },
+            { id: 'wind', volume: 0.18 },
+            { id: 'chimes', volume: 0.1 },
+        ],
+        keywords: [
+            'лесная романтика', 'романтический лес', 'романтичном лесу', 'романтического леса', 'романтика леса',
+            'романтичное свидание в лесу', 'лесное свидание', 'лесная прогулка', 'лесная поляна', 'лесная тропа',
+            'лесная троп', 'лесной пейзаж', 'весенний лес', 'утренний лес', 'солнечная поляна', 'поляна в лесу',
+            'лесная сказка', 'лес и романтика', 'романтик', 'романтика', 'романтичн', 'лесная', 'лесн', 'лес', 'поляна',
+            'forest romance', 'romantic forest', 'woodland', 'forest glade', 'forest walk', 'spring forest',
+            'sunlit forest', 'forest', 'woods',
+            'ліс', 'лісова', 'лісова романтика', 'романтичний ліс', 'романтичні',
+            'skog', 'skogsromantik', 'romantisk skog', 'glänta',
+        ],
+    },
+    {
+        id: 'draw',
+        name: 'Искусство',
+        icon: '🎨',
+        sky: ['draw', { id: 'overlay-draw', opacity: 0.95, overlay: true, blend: 'normal' }, { id: 'candlelight', opacity: 0.16 }],
+        grade: { shade: 0.96, tint: 'rgba(120,88,56,.12)' },
+        layers: [
+            { effect: 'dustlight', params: { color: '255,236,200', size: 0.9, reach: 230 }, intensity: 0.8 },
+            { effect: 'rays', params: { color: '255,232,196', count: 4, strength: 0.8 }, intensity: 0.55 },
+            { effect: 'bokeh', params: { colors: ['255,222,170', '230,206,160', '255,240,210'], count: 12, size: 1.0 }, intensity: 0.6 },
+            { effect: 'motes', params: { color: '255,238,206', size: 0.6 }, intensity: 0.7 },
+            { effect: 'shimmer', params: { color: '255,224,176' }, intensity: 0.4 },
+            { effect: 'pulse', params: { color: '255,210,160', alpha: 0.04, rate: 0.05, y: 0.55, size: 1.4 }, intensity: 0.5 },
+        ],
+        sounds: [
+            { id: 'clock', volume: 0.18 },
+            { id: 'wind', volume: 0.1 },
+            { id: 'chimes', volume: 0.12 },
+        ],
+        keywords: [
+            'искусство', 'искусств', 'рисование', 'рисован', 'рисунок', 'рисунк', 'художник', 'художествен',
+            'мольберт', 'кисточк', 'кисти', 'краски', 'краск', 'палитра', 'холст', 'картина', 'картины', 'картин',
+            'галерея', 'галере', 'скетч', 'этюд', 'арт-студия', 'арт студия', 'мастерская художника', 'живопис',
+            'портрет', 'скульптур', 'творческая мастерская',
+            'art', 'artist', 'painting', 'draw', 'drawing', 'sketch', 'palette', 'canvas', 'brush', 'studio', 'gallery',
+            'fine art', 'portrait',
+            'мистецтво', 'малювання', 'картина', 'художник', 'мольберт', 'пензл', 'палітра',
+            'konst', 'målning', 'ritning', 'konstnär', 'palett', 'staffli', 'tavla',
+        ],
+    },
+    {
+        id: 'music',
+        name: 'Музыка',
+        icon: '🎼',
+        sky: ['music', { id: 'overlay-music', opacity: 0.95, overlay: true, blend: 'normal' }, { id: 'candlelight', opacity: 0.2 }],
+        grade: { shade: 1.02, tint: 'rgba(110,50,50,.14)' },
+        layers: [
+            { effect: 'bokeh', params: { colors: ['255,214,150', '255,176,140', '230,150,200', '255,236,190'], count: 16, size: 1.05 }, intensity: 0.75 },
+            { effect: 'shimmer', params: { color: '255,214,160' }, intensity: 0.6 },
+            { effect: 'dustlight', params: { color: '255,224,180', size: 0.9, reach: 230 }, intensity: 0.75 },
+            { effect: 'motes', params: { color: '255,222,186', size: 0.6 }, intensity: 0.7 },
+            { effect: 'leak', params: { color: '255,214,160', alpha: 0.06 } },
+            { effect: 'pulse', params: { color: '255,190,130', alpha: 0.05, rate: 0.06, y: 0.5, size: 1.4 }, intensity: 0.6 },
+        ],
+        sounds: [
+            { id: 'musicbox', volume: 0.42 },
+            { id: 'chimes', volume: 0.22 },
+        ],
+        keywords: [
+            'музыка', 'музык', 'музыкальн', 'музыкант', 'мелодия', 'мелоди', 'песня', 'песн', 'композиц',
+            'концерт', 'оркестр', 'скрипка', 'скрипк', 'арфа', 'арф', 'пианино', 'рояль', 'ноты', 'нотн',
+            'гитара', 'гитар', 'виолончель', 'виолончел', 'саксофон', 'джаз', 'рок-группа', 'хор',
+            'опера', 'соната', 'симфония', 'пюпитр',
+            'music', 'musician', 'melody', 'song', 'concert', 'orchestra', 'violin', 'harp', 'piano', 'notes',
+            'guitar', 'cello', 'saxophone', 'jazz', 'band', 'choir', 'sonata', 'symphony',
+            'музика', 'музикант', 'пісня', 'мелодія', 'концерт', 'скрипка', 'арфа', 'фортепіано', 'гітара', 'ноти',
+            'musik', 'musiker', 'melodi', 'sång', 'konsert', 'orkester', 'fiol', 'harpa', 'piano', 'gitarr', 'noter',
+        ],
+    },
+    {
+        id: 'up',
+        name: 'Воздушная гимнастика',
+        icon: '🤸',
+        sky: ['up', { id: 'overlay-up', opacity: 0.95, overlay: true, blend: 'normal' }, { id: 'candlelight', opacity: 0.2 }],
+        grade: { shade: 1.0, tint: 'rgba(130,40,40,.14)' },
+        layers: [
+            { effect: 'dustlight', params: { color: '255,244,224', size: 0.9, reach: 240 }, intensity: 0.85 },
+            { effect: 'rays', params: { color: '255,240,214', count: 4, strength: 0.9 }, intensity: 0.6 },
+            { effect: 'bokeh', params: { colors: ['255,238,214', '255,206,190', '255,214,150'], count: 12, size: 0.95 }, intensity: 0.6 },
+            { effect: 'motes', params: { color: '255,236,216', size: 0.55 }, intensity: 0.7 },
+            { effect: 'shimmer', params: { color: '255,232,210' }, intensity: 0.5 },
+            { effect: 'pulse', params: { color: '255,214,190', alpha: 0.04, rate: 0.07, y: 0.45, size: 1.4 }, intensity: 0.55 },
+        ],
+        sounds: [
+            { id: 'chimes', volume: 0.26 },
+            { id: 'crowd', volume: 0.16 },
+            { id: 'musicbox', volume: 0.16 },
+        ],
+        keywords: [
+            'воздушная гимнастика', 'воздушной гимнастики', 'воздушную гимнастику', 'воздушная гимнастка',
+            'воздушные полотна', 'воздушное полотно', 'воздушное кольцо', 'воздушные гимнасты', 'воздушная акробатика',
+            'гимнастика', 'гимнастик', 'гимнастка', 'гимнаст', 'акробатика', 'акробат', 'растяжка', 'шпагат', 'пилон',
+            'aerial gymnastics', 'aerial', 'gymnastics', 'aerial silks', 'aerial hoop', 'silks', 'hoop', 'acrobatics', 'acrobat',
+            'повітряна гімнастика', 'гімнастика', 'гімнастка', 'повітряні полотна', 'повітряне кільце', 'повітряна акробатика',
+            'luftgymnastik', 'gymnastik', 'luftakrobatik', 'akrobatik', 'gymnast',
+        ],
+    },
+    {
+        id: 'ice',
+        name: 'Фигурное катание',
+        icon: '⛸️',
+        sky: ['ice', { id: 'overlay-ice', opacity: 0.92, overlay: true, blend: 'normal' }],
+        grade: { shade: 0.92, tint: 'rgba(80,120,170,.16)' },
+        layers: [
+            { effect: 'snow', params: { size: 0.55, wind: 0.08 }, intensity: 0.55 },
+            { effect: 'bokeh', params: { colors: ['220,238,255', '180,220,255', '255,255,255'], count: 14, size: 1.05 }, intensity: 0.6 },
+            { effect: 'shimmer', params: { color: '200,230,255' }, intensity: 0.7 },
+            { effect: 'motes', params: { color: '210,232,255', size: 0.6 }, intensity: 0.7 },
+            { effect: 'dustlight', params: { color: '210,232,255', size: 0.8, reach: 220 }, intensity: 0.7 },
+            { effect: 'rays', params: { color: '210,235,255', count: 4, strength: 0.7 }, intensity: 0.4 },
+        ],
+        sounds: [
+            { id: 'wind', volume: 0.22 },
+            { id: 'chimes', volume: 0.2 },
+            { id: 'musicbox', volume: 0.16 },
+        ],
+        keywords: [
+            'фигурное катание', 'фигурного катания', 'фигурному катанию', 'фигурным катанием', 'фигурном катании',
+            'фигурн', 'катани', 'каток', 'катк', 'коньк', 'коньки', 'конькобеж', 'фигурист', 'фигуристк',
+            'ледов', 'ледок', 'льдин', 'ледяной', 'ледяное', 'на льду', 'лёд', 'лед',
+            'figure skating', 'ice skating', 'skating', 'skater', 'skate', 'rink', 'ice rink', 'ice show', 'ice',
+            'фігурне катання', 'фігурного катання', 'фігурному катанню', 'ковзани', 'ковзанка', 'каток', 'льод',
+            'льодовий', 'фігурист', 'катання',
+            'konståkning', 'skridskor', 'skridskoåkning', 'skridsko', 'isbana', 'skridskobana', 'isar',
+        ],
+    },
+    {
+        id: 'taverna',
+        name: 'Просто таверна',
+        icon: '🍻',
+        sky: ['taverna', { id: 'overlay-taverna', opacity: 0.95, overlay: true, blend: 'normal' }, { id: 'candlelight', opacity: 0.28 }],
+        grade: { shade: 1.04, tint: 'rgba(96,52,26,.16)' },
+        layers: [
+            { effect: 'pointlight', params: { color: '255,188,110', x: 0.12, y: 0.17, size: 0.28, alpha: 0.5, flicker: 0.35, speed: 0.9 } },
+            { effect: 'pointlight', params: { color: '255,188,110', x: 0.88, y: 0.17, size: 0.28, alpha: 0.5, flicker: 0.35, speed: 0.8 } },
+            { effect: 'embers', params: { color: '255,176,96', size: 0.6 }, intensity: 0.5 },
+            { effect: 'dustlight', params: { color: '255,214,160', size: 0.85, reach: 220 }, intensity: 0.75 },
+            { effect: 'motes', params: { color: '255,210,160', size: 0.6 }, intensity: 0.65 },
+            { effect: 'smoke', params: { color: '120,96,80', count: 5, rise: 0.45, wind: 0.08, alpha: 0.14, x: 0.5, spread: 0.45 }, intensity: 0.4 },
+            { effect: 'bokeh', params: { colors: ['255,204,140', '255,176,110', '255,230,190'], count: 10, size: 0.95 }, intensity: 0.55 },
+        ],
+        sounds: [
+            { id: 'fire', volume: 0.34 },
+            { id: 'crowd', volume: 0.24 },
+            { id: 'clock', volume: 0.14 },
+        ],
+        keywords: [
+            'таверна', 'таверне', 'таверну', 'таверны', 'таверной', 'таверн', 'трактир', 'трактирн', 'паб',
+            'корчма', 'корчм', 'пивная', 'пивн', 'кружка эля', 'кружку эля', 'медовуха', 'просто таверна',
+            'уютная таверна', 'деревенская таверна', 'постоялый двор',
+            'tavern', 'inn', 'pub', 'ale', 'beer', 'dnd tavern', 'fantasy tavern', 'cozy tavern',
+            'taverna', 'krog', 'värdshus',
+        ],
+    },
+    {
+        id: 'bdsm',
+        name: 'БДСМ',
+        icon: '⛓️',
+        sky: ['bdsm', { id: 'overlay-bdsm', opacity: 0.95, overlay: true, blend: 'normal' }],
+        grade: { shade: 1.2, tint: 'rgba(84,14,26,.22)' },
+        layers: [
+            { effect: 'smoke', params: { color: '96,28,40', count: 7, rise: 0.4, wind: 0.05, alpha: 0.18, x: 0.5, spread: 0.5 }, intensity: 0.6 },
+            { effect: 'pulse', params: { color: '190,26,44', alpha: 0.07, rate: 0.1, y: 0.62, size: 1.5 }, intensity: 0.7 },
+            { effect: 'embers', params: { color: '255,84,72', size: 0.55 }, intensity: 0.3 },
+            { effect: 'motes', params: { color: '255,150,130', size: 0.55 }, intensity: 0.4 },
+            { effect: 'shimmer', params: { color: '210,70,90' }, intensity: 0.35 },
+            { effect: 'pointlight', params: { color: '200,40,50', y: 0.92, size: 0.8, alpha: 0.18, flicker: 0.15, speed: 0.5 }, intensity: 0.7 },
+        ],
+        sounds: [
+            { id: 'heartbeat', volume: 0.3 },
+            { id: 'fire', volume: 0.12 },
+        ],
+        keywords: [
+            'бдсм', 'bdsm', 'бонд', 'bondage', 'бондэдж', 'доминир', 'доминан', 'доминант', 'подчин', 'сабмисс',
+            'мазох', 'садизм', 'кандал', 'наручник', 'плетк', 'хлыст', 'ошейник', 'шибари', 'госпож',
+            'kink', 'kinky', 'domination', 'dominant', 'submission', 'submissive', 'sadism', 'masochism',
+            'cuffs', 'collar', 'whip', 'shibari', 'leash', 'бдсм-клуб', 'бдсм-игра', 'бдсм-сессия',
+            'домінування', 'підкорення', 'наручники', 'батіг', 'домінант', 'сабміс',
+            'dominans', 'underkastelse', 'handbojor', 'piska', 'halsband',
         ],
     },
 ];

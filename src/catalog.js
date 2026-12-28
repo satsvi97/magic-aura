@@ -106,6 +106,14 @@ const OVERLAY_LABELS = {
     'overlay-lunapark': 'Луна-парк',
     'overlay-maskarad': 'Маскарад',
     'overlay-circus': 'Цирк',
+    'overlay-magnolia': 'Магнолия',
+    'overlay-forest': 'Лесная романтика',
+    'overlay-draw': 'Искусство',
+    'overlay-music': 'Музыка',
+    'overlay-up': 'Воздушная гимнастика',
+    'overlay-ice': 'Фигурное катание',
+    'overlay-taverna': 'Таверна',
+    'overlay-bdsm': 'БДСМ',
     'overlay-seastorm': 'Падший прилив',
 };
 

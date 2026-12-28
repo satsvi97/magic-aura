@@ -934,6 +934,14 @@
     --atmos-ov-lunapark: var(--atmos-ov-lunapark-desktop);
     --atmos-ov-maskarad: var(--atmos-ov-maskarad-desktop);
     --atmos-ov-circus: var(--atmos-ov-circus-desktop);
+    --atmos-ov-magnolia: var(--atmos-ov-magnolia-desktop);
+    --atmos-ov-forest: var(--atmos-ov-forest-desktop);
+    --atmos-ov-draw: var(--atmos-ov-draw-desktop);
+    --atmos-ov-music: var(--atmos-ov-music-desktop);
+    --atmos-ov-up: var(--atmos-ov-up-desktop);
+    --atmos-ov-ice: var(--atmos-ov-ice-desktop);
+    --atmos-ov-taverna: var(--atmos-ov-taverna-desktop);
+    --atmos-ov-bdsm: var(--atmos-ov-bdsm-desktop);
 }
 @media (max-aspect-ratio: 1/1) {
     :root {
@@ -958,6 +966,14 @@
         --atmos-ov-lunapark: var(--atmos-ov-lunapark-mobile);
         --atmos-ov-maskarad: var(--atmos-ov-maskarad-mobile);
         --atmos-ov-circus: var(--atmos-ov-circus-mobile);
+        --atmos-ov-magnolia: var(--atmos-ov-magnolia-mobile);
+        --atmos-ov-forest: var(--atmos-ov-forest-mobile);
+        --atmos-ov-draw: var(--atmos-ov-draw-mobile);
+        --atmos-ov-music: var(--atmos-ov-music-mobile);
+        --atmos-ov-up: var(--atmos-ov-up-mobile);
+        --atmos-ov-ice: var(--atmos-ov-ice-mobile);
+        --atmos-ov-taverna: var(--atmos-ov-taverna-mobile);
+        --atmos-ov-bdsm: var(--atmos-ov-bdsm-mobile);
     }
     /* Портретные файлы уже вертикальные — разворачивать их не нужно. */
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-china"],
@@ -980,7 +996,15 @@
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-teatr"],
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-lunapark"],
     #atmos-overlay .atmos-overlay-layer[data-sky="overlay-maskarad"],
-    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-circus"] {
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-circus"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-magnolia"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-forest"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-draw"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-music"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-up"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-ice"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-taverna"],
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-bdsm"] {
         inset: 0;
         left: 0;
         top: 0;
