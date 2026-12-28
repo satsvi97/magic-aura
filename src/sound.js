@@ -636,11 +636,11 @@ const SAMPLE_SOUNDS = {
 
 /* Короткие звуки интерфейса (не входят в библиотеку сцен). */
 const UI_SAMPLES = {
-    open: { file: 'ui-soft-notification.ogg', gain: 0.6 },
-    close: { file: 'ui-message-pop.ogg', gain: 0.55 },
-    /* выбор сцены — мягкие приглушённые тона, тише открытия (калимба была слишком заметной) */
-    select: { file: 'ui-soft-notification.ogg', gain: 0.4 },
-    phase: { file: 'ui-glass-ping.ogg', gain: 0.55 },
+    /* UI-звуки — на грани слышимости, лёгкое послевкусие, не уведомления */
+    open: { file: 'ui-soft-notification.ogg', gain: 0.28 },
+    close: { file: 'ui-message-pop.ogg', gain: 0.22 },
+    select: { file: 'ui-soft-notification.ogg', gain: 0.2 },
+    phase: { file: 'ui-glass-ping.ogg', gain: 0.25 },
 };
 
 /* ---------- движок ---------- */
