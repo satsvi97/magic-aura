@@ -195,7 +195,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.19.0';
+const VERSION = '0.19.1';
 
 /* ---------- свои сцены (мейкер) ---------- */
 

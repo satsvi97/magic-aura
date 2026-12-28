@@ -23,7 +23,7 @@ The extension makes no external CDN, analytics or network requests at runtime; a
 
 ### Sounds — CC0 1.0 (public domain, attribution not required)
 
-- **Qvantor — Notification Sounds & Chimes** — [qvantor.itch.io/notification-sounds-chimes](https://qvantor.itch.io/notification-sounds-chimes) — CC0 1.0. Used: `wind-chimes.ogg`, `music-box-chime.ogg`, `celesta-chime-descending.ogg`, `shine-chime.ogg`, `singing-bowl-strike.ogg`, `shop-door-chime.ogg`, `bright-bell.ogg`, `soft-notification.ogg`, `message-pop.ogg`, `kalimba-notification.ogg`, `glass-ping-notification.ogg`. Audio synthesized in Chisper; presets/texts written with AI assistance as disclosed on the pack page.
+- **Qvantor — Notification Sounds & Chimes** — [qvantor.itch.io/notification-sounds-chimes](https://qvantor.itch.io/notification-sounds-chimes) — CC0 1.0. Used: `wind-chimes.ogg`, `music-box-chime.ogg`, `celesta-chime-descending.ogg`, `shine-chime.ogg`, `singing-bowl-strike.ogg`, `shop-door-chime.ogg`, `bright-bell.ogg`, `soft-notification.ogg`, `message-pop.ogg`, `glass-ping-notification.ogg`. Audio synthesized in Chisper; presets/texts written with AI assistance as disclosed on the pack page.
 - **TinyWorlds — Forest Ambience** — [opengameart.org/content/forest-ambience](https://opengameart.org/content/forest-ambience) — CC0 1.0. Used: `Forest_Ambience.mp3` (seamless loop).
 - **Kresiek The Furry — AMB Rain Loop 1** — [opengameart.org/content/amb-rain-loop-1](https://opengameart.org/content/amb-rain-loop-1) — CC0 1.0. Used: `amb_rain_loop_1.mp3`.
 - **Spring Spring — Synthesized Fire Sound Effect** — [opengameart.org/content/synthesized-fire-sound-effect](https://opengameart.org/content/synthesized-fire-sound-effect) — CC0 1.0. Used: `fire_sound_effect.mp3`.

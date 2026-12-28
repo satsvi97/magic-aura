@@ -638,7 +638,8 @@ const SAMPLE_SOUNDS = {
 const UI_SAMPLES = {
     open: { file: 'ui-soft-notification.ogg', gain: 0.6 },
     close: { file: 'ui-message-pop.ogg', gain: 0.55 },
-    select: { file: 'ui-kalimba.ogg', gain: 0.65 },
+    /* выбор сцены — мягкие приглушённые тона, тише открытия (калимба была слишком заметной) */
+    select: { file: 'ui-soft-notification.ogg', gain: 0.4 },
     phase: { file: 'ui-glass-ping.ogg', gain: 0.55 },
 };
 
