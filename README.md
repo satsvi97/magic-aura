@@ -193,6 +193,13 @@ the next weather/place change takes over again.
 | Scene per chat | remembers the scene in chat metadata |
 | Corner button | show / hide, left or right |
 | Layer bounds | diagnostics: pink frame + size label |
+| UI sounds | soft Qvantor chimes on popup open/close, scene select and day-phase change (on by default; follows the master sound switch and volume) |
+
+## Sound and mixer
+
+**24 built-in sounds:** 13 atmospheres are synthesized in Web Audio (rain, thunder, wind, blizzard, fire, waves, crickets, crowd, clock, heartbeat, music box, carousel, chimes) and 11 are CC0 samples in `sounds/` — **Forest birds** (44.7 s seamless loop), **Soft rain** (88.6 s), **Hearth crackle** (7.7 s), **Tavern tune** (61.9 s), plus soft chimes: **wind chimes**, **music box**, **celesta**, **shining chimes**, **singing bowl**, **shop door bell** and **bright bell**. The short chimes play with random pauses (9–56 s); loops and chimes are mixed into scenes at individual volumes and fade in/out smoothly.
+
+The mixer tab **🎚 Sound** (or the panel settings) controls the master switch and volume and the per-scene volume of every layer. Up to 8 sounds per scene; custom scenes keep their `sounds: [{ id, volume }]`. **UI sounds** (a checkbox near the other toggles) adds four gentle chimes — open, close, scene select, day phase — and respects the master switch and volume. Authors and CC0 sources: [CREDITS.md](CREDITS.md).
 
 ## Adding your own scene
 

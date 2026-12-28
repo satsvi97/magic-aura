@@ -49,6 +49,7 @@ const DEFAULTS = {
     soundOn: true,
     soundVolume: 0.7,
     soundMix: {},
+    uiSounds: true,
     /* auto — движок сам подбирает профиль по стоимости кадра */
     quality: 'auto',
     /* свои сцены, собранные в мейкере: [{ id, name, icon, sky, grade, layers, keywords }] */
@@ -194,7 +195,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.18.0';
+const VERSION = '0.19.0';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -297,6 +298,11 @@ function setSoundMaster(v) {
     settings.soundVolume = val;
     persist();
     sound.setMasterVolume(val);
+}
+
+function playUiSound(name) {
+    if (settings.uiSounds === false || settings.soundOn === false) return false;
+    return sound.playUi(name);
 }
 
 function setSoundLayerVolume(id, v) {
@@ -412,6 +418,7 @@ const ui = createUI({
     setSoundOn: (on) => setSoundOn(on),
     setSoundMaster: (v) => setSoundMaster(v),
     setSoundLayerVolume: (id, v) => setSoundLayerVolume(id, v),
+    playUiSound: (name) => playUiSound(name),
     getTimeState: () => timeUiState(),
     setDayPhase: (id) => setDayPhase(id),
     patch: (key, value) => {
@@ -842,6 +849,7 @@ function apiState() {
         autoCompose: settings.autoCompose !== false,
         soundOn: settings.soundOn !== false,
         soundVolume: Number(settings.soundVolume ?? 0.7),
+        uiSounds: settings.uiSounds !== false,
     };
 }
 
@@ -911,7 +919,7 @@ const api = {
     },
     /* Звук: пригодится для отладки, автоматизации и соседних расширений. */
     getSoundState() {
-        return { ...sound.getState(), on: settings.soundOn !== false };
+        return { ...sound.getState(), on: settings.soundOn !== false, uiSounds: settings.uiSounds !== false };
     },
     setSoundOn(on) {
         setSoundOn(on);
@@ -920,6 +928,9 @@ const api = {
     setSoundVolume(v) {
         setSoundMaster(v);
         return settings.soundVolume;
+    },
+    playUiSound(name) {
+        return playUiSound(name);
     },
     /* Время суток: авто из Scene Panel или ручная фаза для плашки и освещения. */
     getTimeState() {

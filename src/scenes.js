@@ -251,6 +251,9 @@ export const SCENES = [
             { effect: 'rain', params: { wind: 0.14, len: 0.9 }, intensity: 0.85 },
             { effect: 'mist', params: { color: '170,178,200' }, intensity: 0.5 },
         ],
+        sounds: [
+            { id: 'rain_soft', volume: 0.42 },
+        ],
         keywords: ['дожд', 'пасмурн', 'слякот', 'rain', 'drizzle', 'overcast', 'gloom'],
     },
     {
@@ -305,6 +308,10 @@ export const SCENES = [
             { effect: 'embers', params: { color: '255,170,96', size: 0.9 }, intensity: 0.85 },
             { effect: 'dustlight', params: { color: '255,198,140', size: 0.55, reach: 170 } },
             { effect: 'motes', params: { color: '255,200,140', size: 0.55 }, intensity: 0.35 },
+        ],
+        sounds: [
+            { id: 'hearth', volume: 0.46 },
+            { id: 'fire', volume: 0.2 },
         ],
         keywords: ['камин', 'очаг', 'fireplace', 'hearth', 'fire place'],
     },
@@ -377,6 +384,10 @@ export const SCENES = [
             { effect: 'dustlight', params: { color: '190,255,210', size: 0.7 } },
             { effect: 'motes', params: { color: '190,255,210', size: 0.6 }, intensity: 0.6 },
         ],
+        sounds: [
+            { id: 'forest_birds', volume: 0.38 },
+            { id: 'wind_chimes', volume: 0.24 },
+        ],
         keywords: ['лес', 'чаща', 'поляна', 'эльф', 'фей', 'светляч', 'дерев', 'forest', 'woods', 'fairy', 'firefl'],
     },
     {
@@ -438,6 +449,10 @@ export const SCENES = [
             { effect: 'dustlight', params: { color: '214,255,190', size: 0.7 } },
             { effect: 'motes', params: { color: '190,240,180', size: 0.6 }, intensity: 0.5 },
         ],
+        sounds: [
+            { id: 'forest_birds', volume: 0.4 },
+            { id: 'wind_chimes', volume: 0.28 },
+        ],
         keywords: ['сад', 'зелён', 'зелен', 'весн', 'garden', 'green leaves', 'spring'],
     },
     {
@@ -451,6 +466,10 @@ export const SCENES = [
             { effect: 'leaves', params: { shape: 'petal', size: 0.95, count: 48 } },
             { effect: 'mist', params: { color: '232,182,204' }, intensity: 0.4 },
             { effect: 'motes', params: { color: '255,214,232', size: 0.55 }, intensity: 0.5 },
+        ],
+        sounds: [
+            { id: 'forest_birds', volume: 0.3 },
+            { id: 'wind_chimes', volume: 0.26 },
         ],
         keywords: ['сакур', 'лепестк', 'вишн', 'цветёт', 'цветет', 'sakura', 'petal', 'blossom', 'cherry'],
     },
@@ -535,6 +554,10 @@ export const SCENES = [
             { effect: 'mist', params: { color: '150,200,220' }, intensity: 0.5 },
             { effect: 'dustlight', params: { color: '190,255,235', size: 0.7 } },
         ],
+        sounds: [
+            { id: 'singing_bowl', volume: 0.2 },
+            { id: 'wind_chimes', volume: 0.18 },
+        ],
         keywords: [
             'северное сияние', 'сияние', 'аврора', 'полярн', 'полярное', 'aurora', 'northern lights',
             'polar lights', 'norrsken',
@@ -552,6 +575,10 @@ export const SCENES = [
             { effect: 'motes', params: { color: '255,216,164', size: 0.8 }, intensity: 1 },
             { effect: 'shimmer', params: { color: '255,206,150' }, intensity: 0.6 },
         ],
+        sounds: [
+            { id: 'music_box_chime', volume: 0.3 },
+            { id: 'celesta_chime', volume: 0.2 },
+        ],
         keywords: ['день рождени', 'днюх', 'торт', 'именин', 'birthday cake', 'birthday'],
     },
     {
@@ -567,6 +594,10 @@ export const SCENES = [
             { effect: 'motes', params: { color: '255,206,214', size: 0.55 }, intensity: 0.5 },
             { effect: 'dustlight', params: { color: '255,206,206', size: 0.7 } },
             { effect: 'mist', params: { color: '236,186,204' }, intensity: 0.35 },
+        ],
+        sounds: [
+            { id: 'wind_chimes', volume: 0.22 },
+            { id: 'celesta_chime', volume: 0.2 },
         ],
         keywords: [
             'романтик', 'романтика', 'романтичн', 'свидан', 'влюблен', 'влюблён', 'любов',
@@ -603,6 +634,10 @@ export const SCENES = [
             { effect: 'pulse', params: { color: '255,196,150', alpha: 0.05, rate: 0.07, y: 0.5, size: 1.4 } },
             { effect: 'dustlight', params: { color: '255,224,182', size: 0.9, reach: 220 } },
             { effect: 'motes', params: { color: '255,222,170', size: 0.7 }, intensity: 0.9 },
+        ],
+        sounds: [
+            { id: 'music_box_chime', volume: 0.34 },
+            { id: 'celesta_chime', volume: 0.18 },
         ],
         keywords: [
             'воспоминани', 'память', 'флешбек', 'флешбэк', 'прошл', 'ностальг', 'былое',
@@ -675,6 +710,10 @@ export const SCENES = [
             { effect: 'embers', params: { color: '255,158,96', size: 0.65 }, intensity: 0.5 },
             { effect: 'motes', params: { color: '255,186,130', size: 0.6 }, intensity: 0.5 },
             { effect: 'mist', params: { color: '150,60,60' }, intensity: 0.3 },
+        ],
+        sounds: [
+            { id: 'wind_chimes', volume: 0.24 },
+            { id: 'bright_bell', volume: 0.12 },
         ],
         keywords: [
             'фонар', 'китай', 'китайск', 'лунный новый год', 'лунный нов', 'чуньцзе', 'красн',
@@ -963,6 +1002,7 @@ export const SCENES = [
         sounds: [
             { id: 'crowd', volume: 0.4 },
             { id: 'clock', volume: 0.24 },
+            { id: 'bright_bell', volume: 0.14 },
         ],
         keywords: [
             'театр', 'премьер', 'спектакл', 'пьес', 'занавес', 'портьер', 'подмостк', 'актёр', 'актер',
@@ -987,6 +1027,7 @@ export const SCENES = [
             { id: 'musicbox', volume: 0.42 },
             { id: 'crickets', volume: 0.32 },
             { id: 'chimes', volume: 0.22 },
+            { id: 'wind_chimes', volume: 0.2 },
         ],
         keywords: [
             'луна-парк', 'лунапарк', 'парк развлечен', 'аттракцион', 'карусел', 'колесо обозрен', 'ярмарк',
@@ -1013,6 +1054,8 @@ export const SCENES = [
             { id: 'chimes', volume: 0.32 },
             { id: 'crowd', volume: 0.28 },
             { id: 'clock', volume: 0.2 },
+            { id: 'wind_chimes', volume: 0.22 },
+            { id: 'singing_bowl', volume: 0.18 },
         ],
         keywords: [
             'маскарад', 'венеци', 'маск', 'павлин', 'перья', 'барокко', 'тайн', 'интриг', 'бал-маскарад',
@@ -1037,6 +1080,7 @@ export const SCENES = [
         sounds: [
             { id: 'carousel', volume: 0.46 },
             { id: 'crowd', volume: 0.34 },
+            { id: 'wind_chimes', volume: 0.22 },
         ],
         keywords: [
             'цирк', 'циркач', 'клоун', 'акробат', 'шатёр', 'шатер', 'арена', 'манеж', 'представлен',
@@ -1061,9 +1105,12 @@ export const SCENES = [
             { effect: 'pulse', params: { color: '255,196,150', alpha: 0.04, rate: 0.05, y: 0.55, size: 1.4 }, intensity: 0.5 },
         ],
         sounds: [
-            { id: 'crowd', volume: 0.18 },
-            { id: 'chimes', volume: 0.18 },
-            { id: 'crickets', volume: 0.14 },
+            { id: 'forest_birds', volume: 0.42 },
+            { id: 'wind_chimes', volume: 0.34 },
+            { id: 'shop_bell', volume: 0.24 },
+            { id: 'celesta_chime', volume: 0.24 },
+            { id: 'crowd', volume: 0.16 },
+            { id: 'chimes', volume: 0.14 },
         ],
         keywords: [
             'магнолия', 'магнолии', 'магнолией', 'магнолию', 'городок магнолия', 'магнолия-городок',
@@ -1090,9 +1137,11 @@ export const SCENES = [
             { effect: 'mist', params: { color: '180,206,170' }, intensity: 0.3 },
         ],
         sounds: [
-            { id: 'crickets', volume: 0.28 },
+            { id: 'forest_birds', volume: 0.48 },
+            { id: 'wind_chimes', volume: 0.34 },
             { id: 'wind', volume: 0.18 },
-            { id: 'chimes', volume: 0.1 },
+            { id: 'crickets', volume: 0.16 },
+            { id: 'celesta_chime', volume: 0.16 },
         ],
         keywords: [
             'лесная романтика', 'романтический лес', 'романтичном лесу', 'романтического леса', 'романтика леса',
@@ -1120,9 +1169,10 @@ export const SCENES = [
             { effect: 'pulse', params: { color: '255,210,160', alpha: 0.04, rate: 0.05, y: 0.55, size: 1.4 }, intensity: 0.5 },
         ],
         sounds: [
+            { id: 'singing_bowl', volume: 0.26 },
+            { id: 'celesta_chime', volume: 0.24 },
             { id: 'clock', volume: 0.18 },
-            { id: 'wind', volume: 0.1 },
-            { id: 'chimes', volume: 0.12 },
+            { id: 'wind', volume: 0.08 },
         ],
         keywords: [
             'искусство', 'искусств', 'рисование', 'рисован', 'рисунок', 'рисунк', 'художник', 'художествен',
@@ -1150,8 +1200,10 @@ export const SCENES = [
             { effect: 'pulse', params: { color: '255,190,130', alpha: 0.05, rate: 0.06, y: 0.5, size: 1.4 }, intensity: 0.6 },
         ],
         sounds: [
-            { id: 'musicbox', volume: 0.42 },
-            { id: 'chimes', volume: 0.22 },
+            { id: 'music_box_chime', volume: 0.4 },
+            { id: 'celesta_chime', volume: 0.26 },
+            { id: 'wind_chimes', volume: 0.26 },
+            { id: 'singing_bowl', volume: 0.2 },
         ],
         keywords: [
             'музыка', 'музык', 'музыкальн', 'музыкант', 'мелодия', 'мелоди', 'песня', 'песн', 'композиц',
@@ -1179,9 +1231,11 @@ export const SCENES = [
             { effect: 'pulse', params: { color: '255,214,190', alpha: 0.04, rate: 0.07, y: 0.45, size: 1.4 }, intensity: 0.55 },
         ],
         sounds: [
-            { id: 'chimes', volume: 0.26 },
+            { id: 'shine_chime', volume: 0.34 },
+            { id: 'wind_chimes', volume: 0.28 },
+            { id: 'celesta_chime', volume: 0.24 },
             { id: 'crowd', volume: 0.16 },
-            { id: 'musicbox', volume: 0.16 },
+            { id: 'musicbox', volume: 0.14 },
         ],
         keywords: [
             'воздушная гимнастика', 'воздушной гимнастики', 'воздушную гимнастику', 'воздушная гимнастка',
@@ -1207,9 +1261,11 @@ export const SCENES = [
             { effect: 'rays', params: { color: '210,235,255', count: 4, strength: 0.7 }, intensity: 0.4 },
         ],
         sounds: [
+            { id: 'shine_chime', volume: 0.34 },
+            { id: 'celesta_chime', volume: 0.24 },
+            { id: 'wind_chimes', volume: 0.24 },
             { id: 'wind', volume: 0.22 },
-            { id: 'chimes', volume: 0.2 },
-            { id: 'musicbox', volume: 0.16 },
+            { id: 'musicbox', volume: 0.14 },
         ],
         keywords: [
             'фигурное катание', 'фигурного катания', 'фигурному катанию', 'фигурным катанием', 'фигурном катании',
@@ -1237,9 +1293,11 @@ export const SCENES = [
             { effect: 'bokeh', params: { colors: ['255,204,140', '255,176,110', '255,230,190'], count: 10, size: 0.95 }, intensity: 0.55 },
         ],
         sounds: [
-            { id: 'fire', volume: 0.34 },
-            { id: 'crowd', volume: 0.24 },
+            { id: 'hearth', volume: 0.42 },
+            { id: 'tavern_tune', volume: 0.28 },
+            { id: 'crowd', volume: 0.22 },
             { id: 'clock', volume: 0.14 },
+            { id: 'fire', volume: 0.16 },
         ],
         keywords: [
             'таверна', 'таверне', 'таверну', 'таверны', 'таверной', 'таверн', 'трактир', 'трактирн', 'паб',
@@ -1265,6 +1323,8 @@ export const SCENES = [
         ],
         sounds: [
             { id: 'heartbeat', volume: 0.3 },
+            { id: 'hearth', volume: 0.26 },
+            { id: 'singing_bowl', volume: 0.22 },
             { id: 'fire', volume: 0.12 },
         ],
         keywords: [

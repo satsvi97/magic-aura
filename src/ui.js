@@ -277,6 +277,7 @@ export function createUI(api) {
         }
         const phaseBtn = e.target.closest?.('[data-day-phase]');
         if (phaseBtn) {
+            api.playUiSound?.('phase');
             api.setDayPhase?.(phaseBtn.dataset.dayPhase);
             return true;
         }
@@ -405,6 +406,7 @@ export function createUI(api) {
                         <label class="atmos-check"><input type="checkbox" data-atmos="interactive"><span></span>Реакция на сообщения</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="dayCycle"><span></span>Сутки по часам сцены</label>
                         <label class="atmos-check atmos-desktop-only"><input type="checkbox" data-atmos="showDayBadge"><span></span>Плашка времени суток на экране</label>
+                        <label class="atmos-check"><input type="checkbox" data-atmos="uiSounds"><span></span>Звуки интерфейса — мягкие колокольчики</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="autoMood"><span></span>Реагировать на текст</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="perChat"><span></span>Сцена у каждого чата</label>
                         <label class="atmos-check atmos-desktop-only"><input type="checkbox" data-atmos="showFab"><span></span>Кнопка на экране</label>
@@ -438,6 +440,7 @@ export function createUI(api) {
             if (chip) {
                 const id = chip.dataset.atmosScene;
                 const s = api.getSettings();
+                api.playUiSound?.('select');
                 api.setScene(s.scene === id && s.enabled ? null : id);
                 return;
             }
@@ -482,6 +485,7 @@ export function createUI(api) {
             }
             const pick = e.target.closest('[data-atmos-pick]');
             if (pick) {
+                api.playUiSound?.('select');
                 api.setScene(pick.dataset.atmosPick);
                 return;
             }
@@ -631,7 +635,11 @@ export function createUI(api) {
         box.appendChild(dayPop);
         nodes.dayPop = dayPop;
 
-        fab.addEventListener('click', () => togglePop());
+        fab.addEventListener('click', () => {
+            const wasHidden = !!nodes.pop?.classList.contains('hidden');
+            togglePop();
+            api.playUiSound?.(wasHidden ? 'open' : 'close');
+        });
         mixTab.addEventListener('click', (e) => {
             e.stopPropagation();
             toggleMixer();
@@ -653,6 +661,7 @@ export function createUI(api) {
         pop.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
+                api.playUiSound?.('select');
                 api.setScene(chip.dataset.atmosScene);
                 return;
             }
@@ -738,7 +747,7 @@ export function createUI(api) {
                 if (out) out.textContent = sl.fmt(v);
             }
 
-            for (const key of ['lite', 'autoMood', 'perChat', 'showFab', 'showDayBadge', 'debug', 'syncPanel', 'autoCompose', 'parallax', 'interactive', 'dayCycle']) {
+            for (const key of ['lite', 'autoMood', 'perChat', 'showFab', 'showDayBadge', 'uiSounds', 'debug', 'syncPanel', 'autoCompose', 'parallax', 'interactive', 'dayCycle']) {
                 const el = p.querySelector(`[data-atmos="${key}"]`);
                 if (el) el.checked = !!s[key];
             }

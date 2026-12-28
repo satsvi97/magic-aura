@@ -1,14 +1,16 @@
 /*
- * Звук Magic Aura: синтезированные атмосферы через Web Audio API.
+ * Звук Magic Aura: синтезированные атмосферы + CC0-сэмплы через Web Audio API.
  *
- * Никаких mp3 и лицензий: дождь, ветер, огонь, прибой, сверчки, гул зала,
- * часы, сердцебиение, шкатулка, карусель и колокольчики собираются из
- * шумовых буферов, фильтров, осцилляторов и огибающих.
+ * Дождь, ветер, огонь, прибой, сверчки, гул зала, часы, сердцебиение,
+ * шкатулка, карусель и колокольчики собираются из шумовых буферов, фильтров,
+ * осцилляторов и огибающих. Рядом живут настоящие сэмплы из sounds/:
+ * уютный лес, мягкий дождь, треск очага, таверная мелодия и хрустальные
+ * колокольчики (Qvantor, TinyWorlds, Kresiek, Spring Spring — CC0).
  *
  * Звук — свойство сцены: scene.sounds = [{ id: 'rain', volume: 0.6 }, ...].
  * Движок умеет плавно включать/выключать слои, менять громкость на лету,
- * держать master-громкость и отдавать состояние для микшера и тестов.
- * Библиотека и формат уже готовы к музыке: просто ещё один id в SOUNDS.
+ * держать master-громкость, играть короткие UI-звуки и отдавать состояние
+ * для микшера и тестов.
  */
 import { clamp } from './engine.js';
 
@@ -33,6 +35,18 @@ export const SOUNDS = [
     { id: 'musicbox', name: 'Музыкальная шкатулка', icon: '🎼', group: 'music', volume: 0.5, desc: 'нежная колыбельная' },
     { id: 'carousel', name: 'Карусель', icon: '🎠', group: 'music', volume: 0.5, desc: 'старинная карусельная мелодия' },
     { id: 'chimes', name: 'Колокольчики', icon: '🔔', group: 'music', volume: 0.45, desc: 'случайные хрустальные нотки' },
+    /* сэмплы из sounds/ — см. SAMPLE_SOUNDS ниже */
+    { id: 'forest_birds', name: 'Лесные птицы', icon: '🐦', group: 'nature', volume: 0.45, desc: 'утренний лес и пение птиц' },
+    { id: 'rain_soft', name: 'Мягкий дождь', icon: '🌦', group: 'weather', volume: 0.45, desc: 'тихий ровный дождь' },
+    { id: 'hearth', name: 'Треск очага', icon: '🔥', group: 'nature', volume: 0.4, desc: 'живой треск костра' },
+    { id: 'tavern_tune', name: 'Тавернная мелодия', icon: '🍻', group: 'music', volume: 0.3, desc: 'уютная мелодия старой таверны' },
+    { id: 'wind_chimes', name: 'Ветряные колокольчики', icon: '🎐', group: 'music', volume: 0.4, desc: 'лёгкие перезвоны на ветру' },
+    { id: 'music_box_chime', name: 'Музыкальная шкатулка (сэмпл)', icon: '🎵', group: 'music', volume: 0.4, desc: 'нежная мелодия шкатулки' },
+    { id: 'celesta_chime', name: 'Челеста', icon: '✨', group: 'music', volume: 0.4, desc: 'хрустальные нисходящие нотки' },
+    { id: 'shine_chime', name: 'Сияющие колокольчики', icon: '🌟', group: 'music', volume: 0.38, desc: 'быстрый перезвон-сияние' },
+    { id: 'singing_bowl', name: 'Поющая чаша', icon: '🎇', group: 'atmosphere', volume: 0.34, desc: 'долгий мягкий звон чаши' },
+    { id: 'shop_bell', name: 'Колокольчик двери', icon: '🛎', group: 'atmosphere', volume: 0.35, desc: 'дверной колокольчик магазинчика' },
+    { id: 'bright_bell', name: 'Светлый колокол', icon: '🔔', group: 'atmosphere', volume: 0.32, desc: 'один чистый удар колокола' },
 ];
 
 export const SOUND_BY_ID = new Map(SOUNDS.map((s) => [s.id, s]));
@@ -597,6 +611,37 @@ const SYNTHS = {
     },
 };
 
+/* ---------- сэмплы (CC0) ---------- */
+
+const sampleUrl = (file) => new URL('../sounds/' + file, import.meta.url).href;
+
+/*
+ * loop: true — бесшовный/долгий фон; interval [min,max] — редкие короткие
+ * вставки (перезвоны, колокольчики, шкатулка) с случайной паузой в секундах.
+ * gain — выравнивание громкости исходника (лесной эмбиенс очень тихий).
+ */
+const SAMPLE_SOUNDS = {
+    forest_birds: { file: 'forest-ambience.mp3', loop: true, gain: 24 },
+    rain_soft: { file: 'rain-soft-loop.mp3', loop: true, gain: 2.2 },
+    hearth: { file: 'hearth.mp3', loop: true, gain: 0.95 },
+    tavern_tune: { file: 'tavern-tune.ogg', loop: true, gain: 1.0 },
+    wind_chimes: { file: 'wind-chimes.ogg', interval: [11, 24], gain: 0.9 },
+    music_box_chime: { file: 'music-box-chime.ogg', interval: [13, 28], gain: 0.9 },
+    celesta_chime: { file: 'celesta-chime.ogg', interval: [9, 20], gain: 0.9 },
+    shine_chime: { file: 'shine-chime.ogg', interval: [12, 26], gain: 1.1 },
+    singing_bowl: { file: 'singing-bowl.ogg', interval: [26, 52], gain: 0.9 },
+    shop_bell: { file: 'shop-door-chime.ogg', interval: [20, 44], gain: 0.95 },
+    bright_bell: { file: 'bright-bell.ogg', interval: [28, 56], gain: 0.9 },
+};
+
+/* Короткие звуки интерфейса (не входят в библиотеку сцен). */
+const UI_SAMPLES = {
+    open: { file: 'ui-soft-notification.ogg', gain: 0.6 },
+    close: { file: 'ui-message-pop.ogg', gain: 0.55 },
+    select: { file: 'ui-kalimba.ogg', gain: 0.65 },
+    phase: { file: 'ui-glass-ping.ogg', gain: 0.55 },
+};
+
 /* ---------- движок ---------- */
 
 class SoundEngine {
@@ -609,6 +654,7 @@ class SoundEngine {
         this.volume = 0.7;
         this.desired = [];
         this.layers = new Map();
+        this._samplePromises = new Map();
         this.unlockBound = false;
         this._destroyed = false;
     }
@@ -696,8 +742,128 @@ class SoundEngine {
         const layer = this.layers.get(id);
         if (layer && this.ac) {
             layer.gain.gain.cancelScheduledValues(this.ac.currentTime);
-            layer.gain.gain.setTargetAtTime(item.volume, this.ac.currentTime, 0.08);
+            layer.gain.gain.setTargetAtTime(item.volume * (layer.gainScale || 1), this.ac.currentTime, 0.08);
         }
+    }
+
+    loadSample(file) {
+        if (!this.ac) return Promise.reject(new Error('audio context unavailable'));
+        const key = String(file || '');
+        if (!key) return Promise.reject(new Error('empty sample'));
+        const cached = this._samplePromises.get(key);
+        if (cached) return cached;
+        const p = fetch(key)
+            .then((res) => {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.arrayBuffer();
+            })
+            .then((buf) => this.ac.decodeAudioData(buf));
+        this._samplePromises.set(key, p);
+        p.catch(() => {
+            if (this._samplePromises.get(key) === p) this._samplePromises.delete(key);
+        });
+        return p;
+    }
+
+    /** Слой-сэмпл: бесшовный loop или редкие короткие вставки (interval). */
+    startSampleLayer(id, vol, spec) {
+        const ac = this.ac;
+        const gain = ac.createGain();
+        gain.gain.value = 0;
+        gain.connect(this.master);
+        const scale = Number(spec.gain) > 0 ? Number(spec.gain) : 1;
+        const layer = { gain, gainScale: scale, stop: null, cancelled: false, sources: new Set(), timer: null, kind: 'sample', ready: false };
+        this.layers.set(id, layer);
+        gain.gain.setValueAtTime(0, ac.currentTime);
+        gain.gain.linearRampToValueAtTime(Math.max(0, Math.min(12, vol * scale)), ac.currentTime + 1.4);
+        this.loadSample(sampleUrl(spec.file))
+            .then((buf) => {
+                if (layer.cancelled || this.layers.get(id) !== layer || !this.ac) return;
+                layer.ready = true;
+                const playOnce = () => {
+                    if (layer.cancelled || this.layers.get(id) !== layer || !this.ac) return;
+                    try {
+                        const src = this.ac.createBufferSource();
+                        src.buffer = buf;
+                        src.loop = !!spec.loop;
+                        src.connect(gain);
+                        layer.sources.add(src);
+                        src.onended = () => {
+                            layer.sources.delete(src);
+                            try { src.disconnect(); } catch { /* пусто */ }
+                        };
+                        src.start();
+                    } catch (err) {
+                        console.warn('[Magic Aura] сэмпл не запустился:', id, err);
+                    }
+                };
+                if (spec.loop) {
+                    playOnce();
+                } else if (Array.isArray(spec.interval)) {
+                    const a = Math.max(0.5, Number(spec.interval[0]) || 2);
+                    const b = Math.max(a, Number(spec.interval[1]) || a);
+                    const tick = () => {
+                        if (layer.cancelled) return;
+                        playOnce();
+                        layer.timer = setTimeout(tick, rnd(a, b) * 1000);
+                    };
+                    // первый перезвон — чуть раньше, чтобы сцена не молчала слишком долго
+                    layer.timer = setTimeout(tick, rnd(a, Math.min(b, a + 6)) * 1000);
+                } else {
+                    playOnce();
+                }
+            })
+            .catch((err) => {
+                console.warn('[Magic Aura] сэмпл не загрузился:', id, err);
+            });
+        layer.stop = () => {
+            layer.cancelled = true;
+            if (layer.timer) {
+                clearTimeout(layer.timer);
+                layer.timer = null;
+            }
+            for (const src of [...layer.sources]) {
+                try { src.stop(); } catch { /* пусто */ }
+                try { src.disconnect(); } catch { /* пусто */ }
+            }
+            layer.sources.clear();
+        };
+    }
+
+    /** Короткий UI-звук поверх микса (не слой сцены). */
+    playUi(name) {
+        const spec = UI_SAMPLES[name];
+        if (!spec || !this.enabled || this._destroyed) return false;
+        this.ensureContext();
+        if (!this.ac) return false;
+        const ac = this.ac;
+        const run = async () => {
+            try {
+                if (ac.state === 'suspended') await ac.resume();
+            } catch {
+                return;
+            }
+            if (this._destroyed || !this.enabled || !this.ac) return;
+            try {
+                this.master.gain.setTargetAtTime(this.volume, ac.currentTime, 0.05);
+                const buf = await this.loadSample(sampleUrl(spec.file));
+                if (this._destroyed || !this.enabled || this.ac !== ac) return;
+                const src = ac.createBufferSource();
+                src.buffer = buf;
+                const g = ac.createGain();
+                g.gain.value = Number(spec.gain) || 1;
+                src.connect(g);
+                g.connect(this.master);
+                src.onended = () => {
+                    try { g.disconnect(); } catch { /* пусто */ }
+                };
+                src.start();
+            } catch (err) {
+                console.warn('[Magic Aura] ui-звук не загрузился:', name, err);
+            }
+        };
+        run();
+        return true;
     }
 
     sync() {
@@ -710,11 +876,15 @@ class SoundEngine {
         for (const [id, vol] of wanted) {
             const existing = this.layers.get(id);
             if (existing) {
-                existing.gain.gain.setTargetAtTime(vol, this.ac.currentTime, 0.08);
+                existing.gain.gain.setTargetAtTime(vol * (existing.gainScale || 1), this.ac.currentTime, 0.08);
                 continue;
             }
             const synth = SYNTHS[id];
-            if (!synth) continue;
+            if (!synth) {
+                const sample = SAMPLE_SOUNDS[id];
+                if (sample) this.startSampleLayer(id, vol, sample);
+                continue;
+            }
             const gain = this.ac.createGain();
             gain.gain.value = 0;
             gain.connect(this.master);
@@ -728,7 +898,7 @@ class SoundEngine {
             }
             gain.gain.setValueAtTime(0, this.ac.currentTime);
             gain.gain.linearRampToValueAtTime(vol, this.ac.currentTime + 1.6);
-            this.layers.set(id, { gain, stop });
+            this.layers.set(id, { gain, stop, gainScale: 1, kind: 'synth', ready: true });
         }
     }
 
@@ -736,6 +906,11 @@ class SoundEngine {
         const layer = this.layers.get(id);
         if (!layer) return;
         this.layers.delete(id);
+        layer.cancelled = true;
+        if (layer.timer) {
+            clearTimeout(layer.timer);
+            layer.timer = null;
+        }
         const ac = this.ac;
         if (ac) {
             const g = layer.gain.gain;
@@ -775,6 +950,7 @@ class SoundEngine {
             unlocked: !!this.ac && this.ac.state === 'running',
             active: this.desired.map((s) => s.id),
             layers: [...this.layers.keys()],
+            sampleLayers: [...this.layers.entries()].filter(([, l]) => l.kind === 'sample' && l.ready).map(([id]) => id),
             level: Number(this.getLevel().toFixed(4)),
         };
     }
@@ -786,6 +962,7 @@ class SoundEngine {
             try { layer.gain.disconnect(); } catch { /* пусто */ }
         }
         this.layers.clear();
+        this._samplePromises?.clear();
         try { this.ac?.close(); } catch { /* пусто */ }
         this.ac = null;
         this.master = null;
