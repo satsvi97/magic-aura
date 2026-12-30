@@ -33,6 +33,9 @@ const DEFAULTS = {
     fabPos: 'right',
     layer: 'behind',
     overlayLayer: 'above',
+    /* Линия раздела для overlayLayer: 'split' — сколько процентов высоты
+       оверлея остаётся над интерфейсом (ниже линии он уходит под UI). */
+    overlaySplit: 86,
     debug: false,
     syncPanel: true,
     /* Отдельные выключатели для публичного расширения: слабый телефон не должен
@@ -242,6 +245,7 @@ function previewScene(scene) {
     engine.mount();
     engine.setLayer(settings.layer);
     engine.setOverlayLayer(settings.overlayLayer);
+    engine.setOverlaySplit(settings.overlaySplit);
     engine.setOff(false);
     engine.setLook(settings.look);
     engine.setScene({ ...scene, id: 'custom_preview' });
@@ -464,6 +468,9 @@ function afterChange(key) {
     if (key === 'overlayLayer') {
         engine.setOverlayLayer(settings.overlayLayer);
     }
+    if (key === 'overlaySplit') {
+        engine.setOverlaySplit(settings.overlaySplit);
+    }
     if (key === 'debug') {
         engine.setDebug(settings.debug);
     }
@@ -525,6 +532,7 @@ function applyScene(id, opts = {}) {
     engine.mount();
     engine.setLayer(settings.layer);
     engine.setOverlayLayer(settings.overlayLayer);
+    engine.setOverlaySplit(settings.overlaySplit);
     if (settings.enabled && scene) {
         engine.setLook(settings.look);
         engine.setScene(scene);
@@ -572,6 +580,7 @@ function applyComposedScene(scene, opts = {}) {
     engine.mount();
     engine.setLayer(settings.layer);
     engine.setOverlayLayer(settings.overlayLayer);
+    engine.setOverlaySplit(settings.overlaySplit);
     if (settings.enabled) {
         engine.setLook(settings.look);
         engine.setScene(scene);

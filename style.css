@@ -484,6 +484,17 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Линия раздела оверлея: ползунок нужен только в режиме «разделить»,
+   в остальных режимах он приглушён, но остаётся на месте. */
+#atmos-settings [data-atmos-split-row] {
+    margin-top: 10px;
+    transition: opacity 0.2s ease;
+}
+
+#atmos-settings [data-atmos-split-row].is-dim {
+    opacity: 0.45;
+}
+
 #atmos-settings input[type='range'] {
     -webkit-appearance: none;
     appearance: none;
@@ -859,7 +870,8 @@
     pointer-events: none;
 }
 
-#atmos-overlay .atmos-overlay-layer {
+#atmos-overlay .atmos-overlay-layer,
+#atmos-overlay-under .atmos-overlay-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -871,12 +883,47 @@
     background-color: transparent !important;
 }
 
+/* Нижняя половина оверлея в режиме «разделить»: та же картинка, но под
+   интерфейсом (z-index 26), чтобы рамка не перекрывала плашку ввода.
+   Видна только при body.atmos-split; линию раздела задаёт --atmos-split. */
+#atmos-overlay-under {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 26;
+    display: none;
+    transition: opacity 0.5s ease;
+    contain: layout style paint;
+    mix-blend-mode: screen;
+}
+
+#atmos-overlay-under.off {
+    opacity: 0 !important;
+}
+
+body.atmos-split #atmos-overlay-under {
+    display: block;
+}
+
+body.atmos-split #atmos-overlay {
+    clip-path: inset(0 0 calc(100% - var(--atmos-split, 86%)) 0);
+}
+
+body.atmos-split #atmos-overlay-under {
+    clip-path: inset(var(--atmos-split, 86%) 0 0 0);
+}
+
 /* Узкое/портретное окно (в т.ч. телефон): 16:9-рамку растягивать на узкий
    вьюпорт нельзя — она сплющивается. Разворачиваем слой на 90°: его бокс
    становится «высота × ширина» вьюпорта и уже целиком заполняет экран;
    рамка вертикальная и перестаёт выглядеть сплющенной. */
 @media (max-aspect-ratio: 1/1) {
-    #atmos-overlay .atmos-overlay-layer {
+    #atmos-overlay .atmos-overlay-layer,
+    #atmos-overlay-under .atmos-overlay-layer {
         inset: auto;
         left: 50%;
         top: 50%;
@@ -887,7 +934,8 @@
     }
     /* «Падший прилив»: у этой рамки уже есть готовая портретная версия под
        телефон — её не разворачиваем, а показываем свой файл во весь экран. */
-    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-seastorm"] {
+    #atmos-overlay .atmos-overlay-layer[data-sky="overlay-seastorm"],
+    #atmos-overlay-under .atmos-overlay-layer[data-sky="overlay-seastorm"] {
         inset: 0;
         left: 0;
         top: 0;

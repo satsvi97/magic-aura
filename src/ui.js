@@ -377,7 +377,12 @@ export function createUI(api) {
                         <div class="atmos-seg">
                             <button type="button" data-atmos-olayer="above">поверх всего</button>
                             <button type="button" data-atmos-olayer="behind">под чатом</button>
+                            <button type="button" data-atmos-olayer="split">разделить</button>
                         </div>
+                    </div>
+                    <div class="atmos-slider" data-atmos-split-row>
+                        <div class="atmos-slider-top"><span>линия раздела оверлея</span><b data-atmos-split-out></b></div>
+                        <input type="range" data-atmos-split min="20" max="98" step="1">
                     </div>
                     <div class="atmos-sliders">
                         ${SLIDERS.map(
@@ -529,6 +534,11 @@ export function createUI(api) {
 
         panel.addEventListener('input', (e) => {
             if (onMixerInput(e)) return;
+            const split = e.target.closest('[data-atmos-split]');
+            if (split) {
+                api.patch('overlaySplit', Number(split.value));
+                return;
+            }
             const look = e.target.closest('[data-atmos-look]');
             if (look) {
                 api.patchLook(look.dataset.atmosLook, Number(look.value));
@@ -764,6 +774,13 @@ export function createUI(api) {
             p.querySelectorAll('[data-atmos-olayer]').forEach((b) => {
                 b.classList.toggle('on', (s.overlayLayer || 'above') === b.dataset.atmosOlayer);
             });
+            const splitRow = p.querySelector('[data-atmos-split-row]');
+            const splitInput = p.querySelector('[data-atmos-split]');
+            const splitOut = p.querySelector('[data-atmos-split-out]');
+            const splitVal = Math.round(Number(s.overlaySplit ?? 86));
+            if (splitInput) splitInput.value = String(splitVal);
+            if (splitOut) splitOut.textContent = splitVal + '%';
+            if (splitRow) splitRow.classList.toggle('is-dim', s.overlayLayer !== 'split');
         }
 
         if (nodes.fab) {

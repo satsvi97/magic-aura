@@ -142,9 +142,15 @@ export class Engine {
         this._skyLayers = [];
         /** @type {HTMLElement|null} слой оверлеев поверх чата (рамка и т.п.) */
         this.overlayEl = null;
+        /* Нижняя половина оверлея в режиме «разделить»: та же картинка,
+           но под интерфейсом, чтобы рамка не перекрывала плашку ввода. */
+        this.overlayUnderEl = null;
         this.overlayFx = null;
         this._overlayKey = '';
         this._overlayLayers = [];
+        this._overlayLayersUnder = [];
+        /* Линия раздела верх/низ в процентах высоты экрана (режим split). */
+        this.overlaySplit = 86;
         this._swapTimer = 0;
 
         this.w = 0;
@@ -258,9 +264,18 @@ export class Engine {
         overlayEl.className = 'off';
         document.body.appendChild(overlayEl);
 
+        /* Парная половина для режима «разделить»: тот же набор слоёв, но
+           z-index под интерфейсом (CSS: #atmos-overlay-under). Обычно скрыта. */
+        const overlayUnder = document.createElement('div');
+        overlayUnder.id = 'atmos-overlay-under';
+        overlayUnder.setAttribute('aria-hidden', 'true');
+        overlayUnder.className = 'off';
+        document.body.appendChild(overlayUnder);
+
         this.root = root;
         this.fx = fx;
         this.overlayEl = overlayEl;
+        this.overlayUnderEl = overlayUnder;
         /* Канва «под оверлеем»: эффекты, которым место над чатом, но под
            картинкой рамки (например, ветки инея). Идёт до слоёв рамки в DOM,
            поэтому картинка инея рисуется поверх веток. */
@@ -365,10 +380,13 @@ export class Engine {
         if (this.fx) this.fx.remove();
         if (this.front) this.front.el.remove();
         if (this.overlayEl) this.overlayEl.remove();
+        if (this.overlayUnderEl) this.overlayUnderEl.remove();
+        document.body.classList.remove('atmos-split');
         this.root = null;
         this.fx = null;
         this.front = null;
         this.overlayEl = null;
+        this.overlayUnderEl = null;
         this.overlayFx = null;
         this.panes = [];
         this.active = 0;
@@ -697,10 +715,25 @@ export class Engine {
         if (cg) cg.style.zIndex = this.layer === 'above' ? '2399' : '26';
     }
 
-    /** 'above' — оверлей-рамки поверх всего; 'behind' — под чатом. */
+    /**
+     * 'above'  — оверлей поверх всего интерфейса;
+     * 'behind' — целиком под чатом;
+     * 'split'  — верхняя часть над интерфейсом, нижняя (ниже линии) под ним,
+     *            чтобы рамка не закрывала плашку ввода, но ветки оставались видны.
+     */
     setOverlayLayer(mode) {
-        this.overlayLayer = mode === 'behind' ? 'behind' : 'above';
+        this.overlayLayer = mode === 'behind' ? 'behind' : mode === 'split' ? 'split' : 'above';
         this.overlayEl?.classList.toggle('behind', this.overlayLayer === 'behind');
+        document.body.classList.toggle('atmos-split', this.overlayLayer === 'split');
+    }
+
+    /** Линия раздела для режима split: 5–98% высоты экрана. */
+    setOverlaySplit(pct) {
+        const v = clamp(Number(pct) || 86, 5, 98);
+        this.overlaySplit = v;
+        document.documentElement.style.setProperty('--atmos-split', v + '%');
+        this.overlayEl?.classList.toggle('atmos-overlay-split', this.overlayLayer === 'split');
+        this.overlayUnderEl?.classList.toggle('atmos-overlay-split', this.overlayLayer === 'split');
     }
 
     /** Диагностика: рамка по границам слоя и размеры. */
@@ -736,6 +769,7 @@ export class Engine {
         if (this.front) this.front.el.style.opacity = op;
         /* Отдельная «прозрачность оверлея»: множитель к общей прозрачности */
         if (this.overlayEl) this.overlayEl.style.opacity = String(opBase * clamp(this.look.overlay ?? 1, 0, 1));
+        if (this.overlayUnderEl) this.overlayUnderEl.style.opacity = String(opBase * clamp(this.look.overlay ?? 1, 0, 1));
 
         const shade = clamp(this.look.shade * (g.shade ?? 1) * (this.moodShadeK || 1), 0, 1);
         /* Тонировка, затемнение, виньетка и зерно — один слой: меньше
@@ -876,29 +910,42 @@ export class Engine {
     applyOverlay(scene) {
         const host = this.overlayEl;
         if (!host) return;
+        const under = this.overlayUnderEl;
         const all = scene?.sky ? (Array.isArray(scene.sky) ? scene.sky : [scene.sky]) : [];
         const layers = all.filter((l) => l && typeof l === 'object' && l.overlay);
         const key = JSON.stringify(
             layers.map((l) => ({ id: l.id || '', css: l.css || '', opacity: l.opacity ?? 1, mask: l.mask || '', blend: l.blend || 'screen' })),
         );
         if (key === this._overlayKey) {
-            host.style.mixBlendMode = layers[0]?.blend || 'screen';
+            const blend = layers[0]?.blend || 'screen';
+            host.style.mixBlendMode = blend;
+            if (under) under.style.mixBlendMode = blend;
             layers.forEach((layer, i) => {
                 const node = this._overlayLayers[i];
                 if (node) node.style.opacity = String(layer.opacity ?? 1);
+                const un = this._overlayLayersUnder[i];
+                if (un) un.style.opacity = String(layer.opacity ?? 1);
             });
             return;
         }
         this._overlayKey = key;
         /* Мягкое наложение (screen) для светящихся рамок, normal — для тёмных
            (ужас, листья/лепестки): blend на контейнере, чтобы он видел чат под собой. */
-        host.style.mixBlendMode = layers[0]?.blend || 'screen';
+        const blend = layers[0]?.blend || 'screen';
+        host.style.mixBlendMode = blend;
+        if (under) under.style.mixBlendMode = blend;
         const hasFx = !!(scene?.overlayFx && scene.overlayFx.length);
         const old = [...host.children].filter((el) => el.classList?.contains('atmos-overlay-layer'));
+        const oldUnder = under ? [...under.children].filter((el) => el.classList?.contains('atmos-overlay-layer')) : [];
         const fresh = [];
-        for (const layer of layers) {
+        const freshUnder = [];
+
+        /* Один и тот же слой строится в двух контейнерах: верхний живёт над
+           интерфейсом, нижний — под ним. Их режет CSS по линии --atmos-split,
+           поэтому на стыке картинка выглядит цельной. */
+        const makeLayer = (layer) => {
             const css = layer.css || skyCss(layer.id);
-            if (!css) continue;
+            if (!css) return null;
             const div = document.createElement('div');
             div.className = 'atmos-sky-layer atmos-overlay-layer';
             div.dataset.sky = layer.id || '';
@@ -908,15 +955,31 @@ export class Engine {
                 div.style.maskImage = layer.mask;
                 div.style.webkitMaskImage = layer.mask;
             }
+            return div;
+        };
+
+        for (const layer of layers) {
+            const div = makeLayer(layer);
+            if (!div) continue;
             host.appendChild(div);
             fresh.push({ div, op: layer.opacity ?? 1 });
+            if (under) {
+                const twin = makeLayer(layer);
+                under.appendChild(twin);
+                freshUnder.push({ div: twin, op: layer.opacity ?? 1 });
+            }
         }
         this._overlayLayers = fresh.map((f) => f.div);
+        this._overlayLayersUnder = freshUnder.map((f) => f.div);
         host.classList.toggle('off', layers.length === 0 && !hasFx);
-        const reveal = () => fresh.forEach(({ div, op }) => { div.style.opacity = String(op); });
+        under?.classList.toggle('off', layers.length === 0);
+        const reveal = () => {
+            fresh.forEach(({ div, op }) => { div.style.opacity = String(op); });
+            freshUnder.forEach(({ div, op }) => { div.style.opacity = String(op); });
+        };
         if (this.reduced) reveal();
         else requestAnimationFrame(reveal);
-        for (const el of old) {
+        for (const el of [...old, ...oldUnder]) {
             el.style.opacity = '0';
             setTimeout(() => el.remove(), 900);
         }
