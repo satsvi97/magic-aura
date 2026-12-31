@@ -199,7 +199,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.24.2';
+const VERSION = '0.24.3';
 
 /* ---------- свои сцены (мейкер) ---------- */
 

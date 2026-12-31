@@ -455,9 +455,9 @@ export function createUI(api) {
         teaser.className = 'atmos-teaser';
         teaser.dataset.selenaExt = 'magic-aura';
         teaser.innerHTML = `
-            <div class="atmos-teaser-head">
+            <div class="atmos-teaser-head shub-ext-head">
                 <b>✦ MAGIC AURA ✦</b>
-                <span class="atmos-ver">v${api.version || '0.2.0'}</span>
+                <span class="atmos-ver shub-ext-ver">v${api.version || '0.2.0'}</span>
             </div>
             <div class="atmos-teaser-row">
                 <label class="atmos-enable">
@@ -467,9 +467,9 @@ export function createUI(api) {
                         <span class="atmos-track"><span class="atmos-knob"></span></span>
                     </span>
                 </label>
-                <button type="button" class="atmos-btn atmos-btn-accent" data-atmos-open>${esc(t('settings_btn'))}</button>
+                <span class="atmos-teaser-now shub-ext-state" data-atmos-now></span>
             </div>
-            <div class="atmos-teaser-now" data-atmos-now></div>
+            <button type="button" class="atmos-btn atmos-btn-accent shub-ext-btn" data-atmos-open>${esc(t('settings_btn'))}</button>
         `;
         host.appendChild(teaser);
         nodes.teaser = teaser;
