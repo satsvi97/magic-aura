@@ -26,6 +26,16 @@ const esc = (v) =>
 export function createUI(api) {
     const nodes = { panel: null, chips: [], fab: null, pop: null, popChips: [], dayPill: null, dayPop: null };
     let listSig = '';
+    let mixSig = '';
+    let daySig = '';
+    let dayPillSig = '';
+    let spOffsetRaf = 0;
+
+    function toggleInert(el, hidden) {
+        if (!el) return;
+        el.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+        try { el.inert = hidden; } catch { /* старые браузеры */ }
+    }
 
     function scenesHtml(scope, mode = 'builtin') {
         const s = api.getSettings();
@@ -154,21 +164,41 @@ export function createUI(api) {
         const showing = !nodes.mixer.classList.contains('hidden');
         const show = force ?? !showing;
         nodes.mixer.classList.toggle('hidden', !show);
-        nodes.mixer.setAttribute('aria-hidden', show ? 'false' : 'true');
+        toggleInert(nodes.mixer, !show);
         nodes.mixTab?.classList.toggle('on', show);
-        if (show) renderMixers();
+        if (show) renderMixers(true);
     }
 
-    function renderMixers() {
+    function renderMixers(force = false) {
+        const m = mixState();
+        // не пересобираем innerHTML, пока пользователь тянет ползунок
+        const editing = !!document.activeElement?.closest?.('.atmos-mixer input, .atmos-mixer select');
+        const sig = JSON.stringify(m);
+        if (!force && (sig === mixSig || editing)) {
+            if (nodes.mixer) updateMixOutputs(nodes.mixer);
+            return;
+        }
+        mixSig = sig;
         if (nodes.mixer) nodes.mixer.innerHTML = mixerHtml('pop');
         const host = nodes.panel?.querySelector('[data-atmos-mix-host="panel"]');
         if (host) host.innerHTML = mixerHtml('panel');
         if (nodes.mixTab) {
-            const m = mixState();
             const n = (m.layers || []).length;
-            nodes.mixTab.innerHTML = `<span class="atmos-mix-tab-ico">🎚</span><span class="atmos-mix-tab-label">Звук</span>${n ? `<span class="atmos-mix-badge">${n}</span>` : ''}`;
+            const tabSig = String(n);
+            if (nodes.mixTab.dataset.atmosSig !== tabSig) {
+                nodes.mixTab.dataset.atmosSig = tabSig;
+                nodes.mixTab.innerHTML = `<span class="atmos-mix-tab-ico">🎚</span><span class="atmos-mix-tab-label">Звук</span>${n ? `<span class="atmos-mix-badge">${n}</span>` : ''}`;
+            }
             nodes.mixTab.classList.toggle('has-sound', !!n);
             nodes.mixTab.title = n ? `Микшер звука · активных звуков: ${n}` : 'Микшер звука';
+        }
+    }
+
+    function updateMixOutputs(root) {
+        const m = mixState();
+        for (const layer of m.layers || []) {
+            const out = root.querySelector(`[data-atmos-mix-out="${layer.id}"]`);
+            if (out) out.textContent = Math.round(Number(layer.volume ?? 0) * 100) + '%';
         }
     }
 
@@ -243,21 +273,29 @@ export function createUI(api) {
                 nodes.dayPill.classList.toggle('open', !nodes.dayPop?.classList.contains('hidden'));
                 const label = ts.phaseId ? ts.label : 'Время суток';
                 const time = ts.phaseId ? ts.timeText || '' : 'не задано';
-                nodes.dayPill.innerHTML =
-                    `<span class="atmos-day-pill-ico">${esc(ts.icon || '🌗')}</span>` +
-                    `<span class="atmos-day-pill-name">${esc(label)}</span>` +
-                    (time ? `<span class="atmos-day-pill-time">· ${esc(time)}</span>` : '');
+                const pillSig = [ts.icon || '🌗', label, time].join('|');
+                if (pillSig !== dayPillSig) {
+                    dayPillSig = pillSig;
+                    nodes.dayPill.innerHTML =
+                        `<span class="atmos-day-pill-ico">${esc(ts.icon || '🌗')}</span>` +
+                        `<span class="atmos-day-pill-name">${esc(label)}</span>` +
+                        (time ? `<span class="atmos-day-pill-time">· ${esc(time)}</span>` : '');
+                }
                 nodes.dayPill.title = ts.phaseId
                     ? `Время суток: ${label}${time ? ' · ' + time : ''}. Нажми, чтобы выбрать фазу освещения`
                     : 'Время суток не задано. Нажми, чтобы выбрать фазу освещения';
             }
         }
+        const sig = JSON.stringify(ts);
         if (nodes.dayPop) {
             nodes.dayPop.classList.toggle('left', s.fabPos === 'left');
-            if (!nodes.dayPop.classList.contains('hidden')) nodes.dayPop.innerHTML = dayPanelHtml('pop');
+            if (!nodes.dayPop.classList.contains('hidden') && sig !== daySig) {
+                nodes.dayPop.innerHTML = dayPanelHtml('pop');
+            }
         }
         const host = nodes.panel?.querySelector('[data-day-host="panel"]');
-        if (host) host.innerHTML = dayPanelHtml('panel');
+        if (host && sig !== daySig) host.innerHTML = dayPanelHtml('panel');
+        daySig = sig;
         if (!s.enabled && nodes.dayPop) nodes.dayPop.classList.add('hidden');
     }
 
@@ -266,6 +304,7 @@ export function createUI(api) {
         const showing = !nodes.dayPop.classList.contains('hidden');
         const show = force ?? !showing;
         nodes.dayPop.classList.toggle('hidden', !show);
+        toggleInert(nodes.dayPop, !show);
         if (show) renderDaylight();
         nodes.dayPill?.classList.toggle('open', show);
     }
@@ -290,6 +329,8 @@ export function createUI(api) {
     function syncScenePanelOffset() {
         const ui = nodes.ui;
         if (!ui) return;
+        // На узких экранах плавающий UI Magic Aura скрыт — не меряем layout.
+        if (window.innerWidth <= 1000) return;
         let shift = 0;
         try {
             const s = api.getSettings();
@@ -666,8 +707,26 @@ export function createUI(api) {
             if (e.target.closest('#atmos-daylight-pop') || e.target.closest('#atmos-daylight')) return;
             toggleDayPop(false);
         });
-        window.addEventListener('resize', syncScenePanelOffset, { passive: true });
-        setInterval(syncScenePanelOffset, 400);
+        const scheduleOffset = () => {
+            if (spOffsetRaf) return;
+            spOffsetRaf = requestAnimationFrame(() => {
+                spOffsetRaf = 0;
+                syncScenePanelOffset();
+            });
+        };
+        window.addEventListener('resize', scheduleOffset, { passive: true });
+        window.addEventListener('scene-panel:update', scheduleOffset);
+        // Следим за плавающей карточкой Scene Panel событиями, а не 400-мс таймером.
+        const spFloat = document.getElementById('scene_panel_float');
+        if (spFloat && typeof ResizeObserver !== 'undefined') {
+            try {
+                const ro = new ResizeObserver(scheduleOffset);
+                ro.observe(spFloat);
+                nodes.spFloatObserver = ro;
+            } catch { /* нет ResizeObserver — остаётся resize */ }
+        } else {
+            setInterval(scheduleOffset, 2000);
+        }
         pop.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
@@ -713,16 +772,18 @@ export function createUI(api) {
         if (!nodes.pop) return;
         const show = force ?? nodes.pop.classList.contains('hidden');
         nodes.pop.classList.toggle('hidden', !show);
+        toggleInert(nodes.pop, !show);
         nodes.fab?.classList.toggle('open', show);
         nodes.mixTab?.classList.toggle('hidden', !show);
         if (!show) toggleMixer(false);
-        else renderMixers();
+        else renderMixers(true);
     }
 
     /* ---------- перерисовка ---------- */
 
     function refresh() {
         const s = api.getSettings();
+        document.documentElement.classList.toggle('atmos-lite', !!s.lite);
 
         /* список сцен изменился (сохранили/удалили/импортировали свою) — перерисовываем сетки */
         const sig = scenesSignature();

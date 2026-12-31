@@ -724,11 +724,9 @@
     border: 1px solid var(--at-line);
     background: linear-gradient(168deg, rgba(25, 20, 40, 0.98), rgba(16, 12, 24, 0.98));
     box-shadow: var(--at-shadow);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     color: var(--at-text);
     pointer-events: auto;
-    transition: opacity 0.18s ease, transform 0.18s ease;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0s;
 }
 
 .atmos-pop.left {
@@ -740,6 +738,8 @@
     opacity: 0;
     transform: translateY(6px) scale(0.98);
     pointer-events: none;
+    visibility: hidden;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
 }
 
 .atmos-pop-head {
@@ -776,6 +776,70 @@
     display: none;
 }
 
+/* ---- squash & stretch, свечение и кольцо → галочка (0.21.0) ---- */
+.atmos-fab {
+    transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, transform 0.22s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.atmos-fab:active {
+    transform: scale(.9);
+    transition-duration: 90ms;
+}
+
+.atmos-chip,
+.atmos-pop-btn,
+.atmos-day-phase,
+.atmos-mini-btn,
+.atmos-custom-pick,
+.atm-tab,
+.atm-btn {
+    transition: transform 0.22s cubic-bezier(.34, 1.56, .64, 1), border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+}
+
+.atmos-chip:active,
+.atmos-pop-btn:active,
+.atmos-day-phase:active,
+.atmos-mini-btn:active,
+.atmos-custom-pick:active,
+.atm-tab:active,
+.atm-btn:active {
+    transform: scale(.93);
+    transition-duration: 90ms;
+}
+
+.atmos-pop:not(.hidden),
+.atmos-daylight-pop:not(.hidden) {
+    animation: atmos-pop-in 220ms cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+@keyframes atmos-pop-in {
+    from { opacity: 0; transform: translateY(8px) scale(.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* кольцо → галочка на копировании/экспорте */
+.atmos-mini-btn[data-atmos-state="done"] {
+    color: #8fe3a8;
+    animation: atmos-check-pop 320ms cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.atmos-mini-btn[data-atmos-state="error"] {
+    color: #ff8a8a;
+    animation: atmos-shake 260ms ease;
+}
+
+@keyframes atmos-check-pop {
+    0% { transform: scale(.7); }
+    55% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+@keyframes atmos-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+}
+
 @media (max-width: 1000px) {
     /* На телефонах кнопка в углу перекрывает отправку — там вход через меню
        «Расширения», поэтому плавающую кнопку и поповер убираем совсем. */
@@ -802,8 +866,22 @@
     .atmos-fab,
     .atmos-pane,
     .atmos-sky-layer,
-    #atmos-root {
-        transition: none;
+    #atmos-root,
+    .atmos-chip,
+    .atmos-pop-btn,
+    .atmos-daylight,
+    .atmos-mix-tab,
+    .atmos-knob,
+    #atmos-maker * {
+        transition: none !important;
+        animation: none !important;
+    }
+    #atmos-maker .atm-card::before {
+        animation: none !important;
+    }
+    .atmos-fab:active,
+    .atmos-chip:active {
+        transform: none !important;
     }
 }
 
@@ -850,11 +928,24 @@
     background: var(--cg-bg);
     -webkit-backdrop-filter: grayscale(1) brightness(var(--cg-bright)) contrast(var(--cg-contrast)) sepia(var(--cg-sepia)) hue-rotate(175deg) saturate(var(--cg-sat));
     backdrop-filter: grayscale(1) brightness(var(--cg-bright)) contrast(var(--cg-contrast)) sepia(var(--cg-sepia)) hue-rotate(175deg) saturate(var(--cg-sat));
-    will-change: opacity;
 }
 
 #atmos-coldgrade.on {
     opacity: 1;
+}
+
+/* На сенсорных, в Lite и при экономии ресурсов полноэкранный фильтр не крутим:
+   остаётся цветная подложка, а картинка не пересчитывается каждый кадр. */
+@media (pointer: coarse), (prefers-reduced-transparency: reduce) {
+    #atmos-coldgrade {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+html.atmos-lite #atmos-coldgrade {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 /* Отдельный переключатель слоя оверлея: «под чатом» (как у эффектов «только фон») */
@@ -1992,8 +2083,12 @@ body.atmos-split #atmos-overlay-under {
 #atmos-maker .atm-card::before {
     content: '';
     position: absolute;
-    inset: 0;
+    left: 0;
+    right: 0;
+    top: -170px;
+    bottom: 0;
     z-index: 0;
+    will-change: transform;
     pointer-events: none;
     opacity: 0.5;
     background-image:
@@ -2014,8 +2109,8 @@ body.atmos-split #atmos-overlay-under {
 }
 
 @keyframes atmDust {
-    from { background-position: 0 0; }
-    to { background-position: 0 -170px; }
+    from { transform: translateY(0); }
+    to { transform: translateY(170px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2774,8 +2869,6 @@ body.atmos-split #atmos-overlay-under {
     cursor: pointer;
     pointer-events: auto;
     box-shadow: var(--at-shadow);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
 }
 
@@ -2828,8 +2921,6 @@ body.atmos-split #atmos-overlay-under {
     border: 1px solid var(--at-line);
     background: linear-gradient(168deg, rgba(25, 20, 40, 0.985), rgba(16, 12, 24, 0.985));
     box-shadow: var(--at-shadow);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     color: var(--at-text);
     font-family: inherit;
     pointer-events: auto;
@@ -3248,8 +3339,6 @@ body.atmos-split #atmos-overlay-under {
     cursor: pointer;
     pointer-events: auto;
     box-shadow: 0 8px 22px rgba(4, 2, 10, 0.45), inset 0 1px 0 rgba(184, 184, 255, 0.08);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     transition: border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, opacity 0.25s ease;
 }
 
@@ -3333,8 +3422,6 @@ body.atmos-split #atmos-overlay-under {
     border: 1px solid var(--at-line);
     background: linear-gradient(168deg, rgba(25, 20, 40, 0.985), rgba(16, 12, 24, 0.985));
     box-shadow: var(--at-shadow);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     color: var(--at-text);
     font-family: inherit;
     pointer-events: auto;
