@@ -3526,3 +3526,163 @@ body.atmos-split #atmos-overlay-under {
         display: none !important;
     }
 }
+
+/* ============================================================
+   UI-переходы (feat/ui-transitions)
+   Только свои контейнеры Magic Aura (.atmos-* / #atmos-*),
+   без глобальных селекторов и без изменения логики.
+   Идеи: перетекание через размытие, свечение краёв,
+   squash-and-stretch, поочерёдное появление веером.
+   ============================================================ */
+
+/* Смена ауры/эффекта: слои не просто гаснут, а перетекают через лёгкое
+   размытие — старая сцена растворяется, новая собирается из тумана. */
+#atmos-root .atmos-pane,
+#atmos-fx .atmos-pane {
+    filter: blur(5px);
+    transition: opacity 0.55s ease, filter 0.55s ease;
+}
+
+#atmos-root .atmos-pane.on,
+#atmos-fx .atmos-pane.on {
+    filter: blur(0);
+}
+
+#atmos-overlay,
+#atmos-overlay-under {
+    transition: opacity 0.5s ease, filter 0.5s ease;
+}
+
+#atmos-overlay.off,
+#atmos-overlay-under.off {
+    filter: blur(4px);
+}
+
+/* Свечение краёв поповера при открытии — как края экрана у Siri,
+   только в масштабе своей панели и в золоте/лаванде таверны. */
+@keyframes atmos-edge-glow {
+    0% {
+        box-shadow: var(--at-shadow), inset 0 0 0 1px rgba(232, 195, 150, 0), 0 0 0 rgba(184, 184, 255, 0);
+    }
+    35% {
+        box-shadow: var(--at-shadow), inset 0 0 18px rgba(232, 195, 150, 0.28), 0 0 22px rgba(184, 184, 255, 0.35);
+    }
+    100% {
+        box-shadow: var(--at-shadow), inset 0 0 0 1px rgba(232, 195, 150, 0), 0 0 0 rgba(184, 184, 255, 0);
+    }
+}
+
+#atmos-ui .atmos-pop:not(.hidden) {
+    animation: atmos-edge-glow 0.9s ease-out;
+}
+
+/* Чипы сцен: поочерёдное появление веером, а не все сразу.
+   Задержка только у первых двенадцати — дальше без ожидания. */
+@keyframes atmos-chip-in {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(0.97);
+        filter: blur(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+    }
+}
+
+#atmos-settings .atmos-grid > *,
+#atmos-ui .atmos-pop .atmos-grid > * {
+    animation: atmos-chip-in 0.38s ease-out backwards;
+}
+
+#atmos-settings .atmos-grid > :nth-child(2),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(2) { animation-delay: 0.03s; }
+#atmos-settings .atmos-grid > :nth-child(3),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(3) { animation-delay: 0.06s; }
+#atmos-settings .atmos-grid > :nth-child(4),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(4) { animation-delay: 0.09s; }
+#atmos-settings .atmos-grid > :nth-child(5),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(5) { animation-delay: 0.12s; }
+#atmos-settings .atmos-grid > :nth-child(6),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(6) { animation-delay: 0.15s; }
+#atmos-settings .atmos-grid > :nth-child(7),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(7) { animation-delay: 0.18s; }
+#atmos-settings .atmos-grid > :nth-child(8),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(8) { animation-delay: 0.21s; }
+#atmos-settings .atmos-grid > :nth-child(9),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(9) { animation-delay: 0.24s; }
+#atmos-settings .atmos-grid > :nth-child(10),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(10) { animation-delay: 0.27s; }
+#atmos-settings .atmos-grid > :nth-child(11),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(11) { animation-delay: 0.30s; }
+#atmos-settings .atmos-grid > :nth-child(12),
+#atmos-ui .atmos-pop .atmos-grid > :nth-child(12) { animation-delay: 0.33s; }
+
+/* Squash-and-stretch (принцип Disney) на нажатии чипа и плавающей кнопки,
+   а выбранная сцена мягко «собирается»: иконка и название проявляются
+   из размытия — визуальный морфинг вместо резкой смены состояния. */
+#atmos-settings .atmos-chip,
+#atmos-ui .atmos-chip {
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease,
+        box-shadow 0.18s ease, transform 0.16s ease;
+}
+
+#atmos-settings .atmos-chip:active,
+#atmos-ui .atmos-chip:active {
+    transform: scale(0.97, 1.03);
+}
+
+#atmos-ui .atmos-fab {
+    transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease,
+        transform 0.16s ease, opacity 0.25s ease;
+}
+
+#atmos-ui .atmos-fab:active {
+    transform: scale(0.92, 1.06);
+}
+
+#atmos-settings .atmos-chip .atmos-chip-ico,
+#atmos-ui .atmos-chip .atmos-chip-ico {
+    transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+#atmos-settings .atmos-chip.on .atmos-chip-ico,
+#atmos-ui .atmos-chip.on .atmos-chip-ico {
+    transform: scale(1.18);
+    filter: saturate(1.15) drop-shadow(0 0 6px rgba(232, 195, 150, 0.55));
+}
+
+#atmos-settings .atmos-chip .atmos-chip-name,
+#atmos-ui .atmos-chip .atmos-chip-name {
+    transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+#atmos-settings .atmos-chip:not(.on) .atmos-chip-name,
+#atmos-ui .atmos-chip:not(.on) .atmos-chip-name {
+    opacity: 0.82;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #atmos-root .atmos-pane,
+    #atmos-fx .atmos-pane,
+    #atmos-root .atmos-sky-layer,
+    #atmos-overlay,
+    #atmos-overlay-under,
+    #atmos-settings .atmos-chip,
+    #atmos-ui .atmos-chip,
+    #atmos-ui .atmos-fab,
+    #atmos-settings .atmos-chip .atmos-chip-ico,
+    #atmos-ui .atmos-chip .atmos-chip-ico,
+    #atmos-settings .atmos-chip .atmos-chip-name,
+    #atmos-ui .atmos-chip .atmos-chip-name {
+        transition: none;
+        filter: none;
+    }
+
+    #atmos-ui .atmos-pop:not(.hidden),
+    #atmos-settings .atmos-grid > *,
+    #atmos-ui .atmos-pop .atmos-grid > * {
+        animation: none;
+    }
+}
