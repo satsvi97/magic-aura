@@ -453,6 +453,7 @@ export function createUI(api) {
         const teaser = document.createElement('div');
         teaser.id = 'atmos-settings-teaser';
         teaser.className = 'atmos-teaser';
+        teaser.dataset.selenaExt = 'magic-aura';
         teaser.innerHTML = `
             <div class="atmos-teaser-head">
                 <b>✦ MAGIC AURA ✦</b>

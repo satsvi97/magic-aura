@@ -199,7 +199,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.24.1';
+const VERSION = '0.24.2';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -1130,7 +1130,15 @@ function bindCommands() {
 
 function waitForHost() {
     return new Promise((resolve) => {
-        const found = () => document.getElementById('extensions_settings2');
+        // В ST 1.20 у шторки фонов есть скрытая копия страницы со своим
+        // #extensions_settings2 — берём настоящий блок расширений.
+        const found = () => {
+            const holder = Array.from(document.querySelectorAll('#top-settings-holder'))
+                .find((h) => h.parentElement === document.body);
+            const btn = holder && Array.from(holder.children).find((c) => c.id === 'extensions-settings-button');
+            const real = btn && btn.querySelector('#extensions_settings2');
+            return real || document.getElementById('extensions_settings2');
+        };
         if (found()) return resolve(found());
         let tries = 0;
         const timer = setInterval(() => {
