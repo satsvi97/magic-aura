@@ -4040,7 +4040,7 @@ body.atmos-split #atmos-overlay-under {
     position: relative;
     z-index: 1;
 }
-.atmos-modal-body { background: transparent; }
+.atmos-modal-body { position: relative; background: transparent; }
 .atmos-mpane { position: relative; z-index: 1; }
 
 /* мягкое свечение краёв окна при открытии */

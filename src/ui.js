@@ -484,6 +484,7 @@ export function createUI(api) {
                 `<button type="button" class="atmos-lang-btn${lang === l.id ? ' on' : ''}" data-atmos-lang="${l.id}" title="${esc(l.title)}" aria-pressed="${lang === l.id ? 'true' : 'false'}">${esc(l.short)}</button>`,
         ).join('');
         panel.innerHTML = `
+            <div class="atmos-modal-dust" aria-hidden="true"></div>
             <div class="atmos-modal-head">
                 <b>✦ MAGIC AURA ✦</b>
                 <span class="atmos-ver">v${api.version || '0.2.0'}</span>
@@ -499,7 +500,6 @@ export function createUI(api) {
                 <button type="button" role="tab" class="atmos-tab" data-atmos-tab="more" aria-selected="false">${esc(t('tab_more'))}</button>
             </div>
             <div class="atmos-modal-body">
-                <div class="atmos-modal-dust" aria-hidden="true"></div>
                 <section class="atmos-mpane" data-atmos-pane="scenes" role="tabpanel">
                     <label class="atmos-enable">
                         <span>${esc(t('enabled_label'))}</span>
@@ -639,8 +639,16 @@ export function createUI(api) {
             }
             const order = Array.from(panel.querySelectorAll('[data-atmos-tab]')).map((b) => b.dataset.atmosTab);
             const dir = order.indexOf(name) >= order.indexOf(prev) ? 1 : -1;
+            const body = panel.querySelector('.atmos-modal-body');
+            if (body) body.scrollTop = 0;
             oldPane.hidden = false;
             newPane.hidden = false;
+            // старую вкладку выводим из потока, чтобы новая не прыгала вниз на время слайда
+            oldPane.style.position = 'absolute';
+            oldPane.style.left = '16px';
+            oldPane.style.right = '16px';
+            oldPane.style.top = '14px';
+            oldPane.style.pointerEvents = 'none';
             const dist = 26;
             const out = oldPane.animate(
                 [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: `translateX(${-dir * dist}px)` }],
@@ -655,6 +663,11 @@ export function createUI(api) {
             const settle = () => {
                 if (panel.dataset.spTabToken !== token) return;
                 oldPane.hidden = true;
+                oldPane.style.position = '';
+                oldPane.style.left = '';
+                oldPane.style.right = '';
+                oldPane.style.top = '';
+                oldPane.style.pointerEvents = '';
                 try { out.cancel(); inn.cancel(); } catch { /* уже отменены */ }
             };
             Promise.allSettled([out.finished, inn.finished]).then(settle, settle);
