@@ -31,6 +31,7 @@ const DEFAULTS = {
     perChat: true,
     showFab: true,
     fabPos: 'right',
+    lang: 'ru',
     layer: 'behind',
     overlayLayer: 'above',
     /* Линия раздела для overlayLayer: 'split' — сколько процентов высоты
@@ -198,7 +199,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.23.0';
+const VERSION = '0.24.0';
 
 /* ---------- свои сцены (мейкер) ---------- */
 

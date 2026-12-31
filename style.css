@@ -3969,3 +3969,208 @@ body.atmos-split #atmos-overlay-under {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* ---- 0.24.0: язык, свайп вкладок, частицы в окне, анимация поиска, фикс ползунков ---- */
+
+/* язык в шапке окна */
+.atmos-lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    margin-left: 4px;
+    border: 1px solid var(--at-line);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.22);
+}
+.atmos-lang-btn {
+    padding: 2px 7px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--at-muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: color 0.18s ease, background-color 0.18s ease, transform 0.22s cubic-bezier(.34, 1.56, .64, 1);
+}
+.atmos-lang-btn:hover { color: var(--at-text); }
+.atmos-lang-btn.on {
+    color: #1a1320;
+    background: linear-gradient(160deg, #ffd580, #e8c396);
+    box-shadow: 0 0 10px rgba(232, 195, 150, 0.4);
+}
+.atmos-lang-btn:active { transform: scale(0.88); transition-duration: 90ms; }
+.atmos-lang-btn:focus-visible { outline: 2px solid var(--at-gold); outline-offset: 1px; }
+
+/* «наши» частицы на фоне окна: деликатная пыль, дрейфующая вверх */
+#atmos-settings.atmos-modal { position: fixed; }
+.atmos-modal-dust {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -340px;
+    bottom: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.55;
+    background-image:
+        radial-gradient(2px 2px at 8% 14%, rgba(255, 248, 232, 0.65) 50%, transparent 100%),
+        radial-gradient(1.6px 1.6px at 24% 36%, rgba(232, 195, 150, 0.6) 50%, transparent 100%),
+        radial-gradient(2.4px 2.4px at 41% 72%, rgba(184, 184, 255, 0.55) 50%, transparent 100%),
+        radial-gradient(1.4px 1.4px at 57% 22%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+        radial-gradient(2px 2px at 73% 58%, rgba(232, 195, 150, 0.55) 50%, transparent 100%),
+        radial-gradient(1.7px 1.7px at 88% 84%, rgba(184, 184, 255, 0.5) 50%, transparent 100%),
+        radial-gradient(1.3px 1.3px at 95% 8%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+    background-size: 340px 340px;
+    background-repeat: repeat;
+    will-change: transform;
+    animation: atmosDustUp 46s linear infinite;
+}
+@keyframes atmosDustUp {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(0, 340px, 0); }
+}
+/* контент окна — поверх пыли */
+.atmos-modal-head,
+.atmos-modal-tabs {
+    position: relative;
+    z-index: 1;
+}
+.atmos-modal-body { background: transparent; }
+.atmos-mpane { position: relative; z-index: 1; }
+
+/* мягкое свечение краёв окна при открытии */
+#atmos-settings.atmos-modal[open]::backdrop {
+    animation: atmosBackdropIn 220ms ease both;
+}
+@keyframes atmosBackdropIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* поиск: фокус-свечение и пульс, когда в строке есть запрос */
+.atmos-search-row,
+.atmos-pop-search-row {
+    position: relative;
+}
+.atmos-search-row::after,
+.atmos-pop-search-row::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 50%;
+    height: 30px;
+    margin-top: -15px;
+    border-radius: 11px;
+    pointer-events: none;
+    box-shadow: 0 0 0 1px rgba(232, 195, 150, 0.55), 0 0 20px -4px rgba(232, 195, 150, 0.55);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    z-index: 1;
+}
+.atmos-search-row:focus-within::after,
+.atmos-search-row.is-searching::after,
+.atmos-pop-search-row:focus-within::after,
+.atmos-pop-search-row.is-searching::after {
+    opacity: 1;
+}
+.atmos-search-row.is-searching::after,
+.atmos-pop-search-row.is-searching::after {
+    animation: atmosSearchPulse 1.7s ease-in-out infinite;
+}
+@keyframes atmosSearchPulse {
+    0%, 100% { opacity: 0.65; }
+    50%      { opacity: 1; }
+}
+.atmos-scene-search,
+.atmos-pop-search {
+    position: relative;
+    z-index: 2;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.25s ease;
+}
+.atmos-scene-search:focus,
+.atmos-pop-search:focus,
+.atmos-search-row.is-searching .atmos-scene-search,
+.atmos-pop-search-row.is-searching .atmos-pop-search {
+    border-color: rgba(232, 195, 150, 0.65);
+    background: rgba(0, 0, 0, 0.42);
+}
+
+/* ---- ползунки: без «хвостов» и задвоенного бегунка на телефоне ---- */
+#atmos-settings input[type='range'] {
+    height: 24px;
+    background: transparent;
+    touch-action: pan-y;
+    position: relative;
+    z-index: 1;
+    -webkit-tap-highlight-color: transparent;
+}
+#atmos-settings input[type='range']::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgba(232, 195, 150, 0.65), rgba(184, 184, 255, 0.35));
+    transition: none;
+}
+#atmos-settings input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    border: 1px solid var(--at-gold);
+    background: radial-gradient(circle at 35% 30%, #fffaf0, #ffe0b0 72%);
+    /* без box-shadow-свечения: именно размытый слой давал «раздвоение» бегунка на Android */
+    box-shadow: none;
+    transform: translateZ(0);
+}
+#atmos-settings input[type='range']::-moz-range-track {
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(184, 184, 255, 0.25);
+}
+#atmos-settings input[type='range']::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--at-gold);
+    background: radial-gradient(circle at 35% 30%, #fffaf0, #ffe0b0 72%);
+    box-shadow: none;
+}
+/* окно не держит transform после анимации входа — иначе на мобильных
+   появляется лишний композитный слой и подвисают контролы */
+#atmos-settings.atmos-modal[open] {
+    animation-fill-mode: backwards;
+}
+#atmos-settings.atmos-modal.is-switching-tab {
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .atmos-modal-dust { animation: none; display: none; }
+    .atmos-search-row::after,
+    .atmos-search-row.is-searching::after,
+    .atmos-pop-search-row::after,
+    .atmos-pop-search-row.is-searching::after { animation: none; }
+    .atmos-lang-btn { transition: none; }
+}
+
+@media (max-width: 640px) {
+    .atmos-modal-head { gap: 5px; padding: 10px; }
+    #atmos-settings .atmos-modal-head b {
+        font-size: 0.8em;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+    #atmos-settings .atmos-modal-head .atmos-ver {
+        font-size: 0.7em;
+        padding: 1px 6px;
+    }
+    .atmos-lang { margin-left: 0; }
+    .atmos-lang-btn { padding: 2px 5px; font-size: 9px; }
+}
