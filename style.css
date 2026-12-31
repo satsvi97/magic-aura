@@ -3613,3 +3613,73 @@ body.atmos-split #atmos-overlay-under {
         display: none !important;
     }
 }
+
+/* ---- 0.22.0: поиск сцен, секции панели, squash ---- */
+.atmos-search-row { margin: 6px 0 4px; }
+.atmos-scene-search,
+.atmos-pop-search {
+    width: 100%;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--at-line);
+    background: rgba(0, 0, 0, 0.28);
+    color: var(--at-text);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    color-scheme: dark;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.atmos-scene-search:focus,
+.atmos-pop-search:focus {
+    border-color: rgba(232, 195, 150, 0.6);
+    background: rgba(0, 0, 0, 0.4);
+}
+.atmos-pop-search-row {
+    padding: 0 10px 8px;
+    border-bottom: 1px solid var(--at-line);
+}
+.atmos-chip.is-filtered,
+.atmos-chip-wrap.is-filtered {
+    display: none !important;
+}
+.atmos-grid-empty {
+    grid-column: 1 / -1;
+    padding: 10px 4px;
+    font-size: 12px;
+    color: var(--at-muted);
+    text-align: center;
+}
+#atmos-settings .atmos-sec {
+    margin: 8px 0;
+    border: 1px solid var(--at-line);
+    border-radius: 12px;
+    background: rgba(184, 184, 255, 0.04);
+    padding: 0 10px;
+}
+#atmos-settings .atmos-sec > summary {
+    cursor: pointer;
+    padding: 9px 2px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--at-gold);
+    list-style: none;
+    user-select: none;
+}
+#atmos-settings .atmos-sec > summary::-webkit-details-marker { display: none; }
+#atmos-settings .atmos-sec > summary::after {
+    content: '';
+    float: right;
+    width: 6px;
+    height: 6px;
+    margin: 5px 4px 0 0;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.2s ease;
+}
+#atmos-settings .atmos-sec[open] > summary::after { transform: rotate(45deg); }
+#atmos-settings .atmos-sec .atmos-toggles { margin: 2px 0 10px; }

@@ -30,6 +30,7 @@ export function createUI(api) {
     let daySig = '';
     let dayPillSig = '';
     let spOffsetRaf = 0;
+    const sceneQuery = { pop: '', panel: '' };
 
     function toggleInert(el, hidden) {
         if (!el) return;
@@ -43,7 +44,7 @@ export function createUI(api) {
         const items = list
             .map((sc) => {
                 const chip =
-                    `<button type="button" class="atmos-chip${sc.custom ? ' custom' : ''}${s.scene === sc.id && s.enabled ? ' on' : ''}" data-atmos-scene="${esc(sc.id)}" title="${esc(sc.name)}">` +
+                    `<button type="button" class="atmos-chip${sc.custom ? ' custom' : ''}${s.scene === sc.id && s.enabled ? ' on' : ''}" data-atmos-scene="${esc(sc.id)}" data-atmos-name="${esc(sc.name)}" title="${esc(sc.name)}">` +
                     `<span class="atmos-chip-ico">${esc(sc.icon)}</span><span class="atmos-chip-name">${esc(sc.name)}</span></button>`;
                 if (scope === 'pop' && sc.custom) {
                     return (
@@ -81,6 +82,35 @@ export function createUI(api) {
         return (api.scenes || [])
             .map((sc) => `${sc.id}|${sc.name}|${sc.icon || ''}|${sc.custom ? 'c' : 'b'}`)
             .join(';');
+    }
+
+    /* ---------- поиск по сценам ---------- */
+
+    function applySceneFilter(root, query) {
+        if (!root) return;
+        const q = String(query || '').trim().toLowerCase();
+        for (const grid of root.querySelectorAll('.atmos-grid')) {
+            let shown = 0;
+            grid.querySelectorAll('.atmos-chip').forEach((chip) => {
+                const name = (chip.dataset.atmosName || chip.textContent || '').toLowerCase();
+                const hit = !q || name.includes(q);
+                chip.classList.toggle('is-filtered', !hit);
+                const wrap = chip.closest('.atmos-chip-wrap');
+                if (wrap) wrap.classList.toggle('is-filtered', !hit);
+                if (hit) shown++;
+            });
+            let empty = grid.querySelector('.atmos-grid-empty');
+            if (!shown) {
+                if (!empty) {
+                    empty = document.createElement('div');
+                    empty.className = 'atmos-grid-empty';
+                    empty.textContent = 'Ничего не нашлось — попробуй другое слово.';
+                    grid.appendChild(empty);
+                }
+            } else if (empty) {
+                empty.remove();
+            }
+        }
     }
 
     /* ---------- микшер звука ---------- */
@@ -397,15 +427,18 @@ export function createUI(api) {
                             </div>
                         </div>
                     </div>
+                    <div class="atmos-search-row">
+                        <input type="search" class="atmos-scene-search" data-atmos-search="panel" placeholder="🔎 Поиск сцены…" aria-label="Поиск сцены" autocomplete="off">
+                    </div>
                     <div class="atmos-scenes" data-atmos-grid="panel">${scenesHtml('panel')}</div>
                     <details class="atmos-mix-settings" open>
                         <summary>🎚 Звук · микшер</summary>
                         <div class="atmos-mix-panel" data-atmos-mix-host="panel"></div>
                     </details>
-                    <div class="atmos-day-settings">
-                        <div class="atmos-day-settings-title">🌗 Время суток и освещение</div>
+                    <details class="atmos-sec">
+                        <summary>🌗 Время суток и освещение</summary>
                         <div class="atmos-day-panel" data-day-host="panel"></div>
-                    </div>
+                    </details>
                     <div class="atmos-modes">
                         <span class="atmos-modes-label">Эффекты</span>
                         <div class="atmos-seg">
@@ -434,7 +467,9 @@ export function createUI(api) {
                             </div>`,
                         ).join('')}
                     </div>
-                    <div class="atmos-toggles">
+                    <details class="atmos-sec">
+                        <summary>⚙ Тонкая настройка</summary>
+                        <div class="atmos-toggles">
                         <label class="atmos-check"><input type="checkbox" data-atmos="syncPanel"><span></span>Синхронизация со Scene Panel</label>
                         <div class="atmos-panel-src" data-atmos-src></div>
                         <label class="atmos-check"><input type="checkbox" data-atmos="autoCompose"><span></span>Авто-сборка слоёв по Scene Panel</label>
@@ -457,7 +492,8 @@ export function createUI(api) {
                         <label class="atmos-check"><input type="checkbox" data-atmos="perChat"><span></span>Сцена у каждого чата</label>
                         <label class="atmos-check atmos-desktop-only"><input type="checkbox" data-atmos="showFab"><span></span>Кнопка на экране</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="debug"><span></span>Границы слоя (диагностика)</label>
-                    </div>
+                        </div>
+                    </details>
                     <div class="atmos-mobile-only">На телефоне кнопка в углу скрыта, чтобы не мешать отправке. Сцены — здесь.</div>
                     <div class="atmos-foot">
                         <label class="atmos-mini atmos-desktop-only">Кнопка
@@ -575,6 +611,12 @@ export function createUI(api) {
 
         panel.addEventListener('input', (e) => {
             if (onMixerInput(e)) return;
+            const search = e.target.closest?.('[data-atmos-search]');
+            if (search) {
+                sceneQuery.panel = search.value;
+                applySceneFilter(panel, search.value);
+                return;
+            }
             const split = e.target.closest('[data-atmos-split]');
             if (split) {
                 api.patch('overlaySplit', Number(split.value));
@@ -641,6 +683,9 @@ export function createUI(api) {
                     <button type="button" class="atmos-pop-off" data-atmos="maker-new" title="Собрать свою сцену">＋</button>
                     <button type="button" class="atmos-pop-off" data-atmos="off" title="Выключить">✕</button>
                 </span>
+            </div>
+            <div class="atmos-pop-search-row">
+                <input type="search" id="atmos-scene-search" class="atmos-pop-search" data-atmos-search="pop" placeholder="🔎 Поиск сцены…" aria-label="Поиск сцены" autocomplete="off">
             </div>
             <div class="atmos-pop-body" data-atmos-grid="pop">${scenesHtml('pop', 'all')}</div>
             <div class="atmos-pop-foot">
@@ -727,6 +772,13 @@ export function createUI(api) {
         } else {
             setInterval(scheduleOffset, 2000);
         }
+        pop.addEventListener('input', (e) => {
+            const search = e.target.closest?.('[data-atmos-search]');
+            if (search) {
+                sceneQuery.pop = search.value;
+                applySceneFilter(pop, search.value);
+            }
+        });
         pop.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-atmos-scene]');
             if (chip) {
@@ -795,6 +847,8 @@ export function createUI(api) {
             if (popg) popg.innerHTML = scenesHtml('pop', 'all');
             const cl = nodes.panel?.querySelector('[data-atmos-custom-list]');
             if (cl) cl.innerHTML = customListHtml();
+            applySceneFilter(nodes.panel, sceneQuery.panel);
+            applySceneFilter(nodes.pop, sceneQuery.pop);
         }
 
         if (nodes.panel) {
