@@ -31,6 +31,8 @@ export function createUI(api) {
     let dayPillSig = '';
     let spOffsetRaf = 0;
     const sceneQuery = { pop: '', panel: '' };
+    let activeTab = 'scenes';
+    let setTab = () => {};
 
     function toggleInert(el, hidden) {
         if (!el) return;
@@ -387,19 +389,52 @@ export function createUI(api) {
     function mountPanel(host) {
         if (!host || nodes.panel) return;
 
-        const panel = document.createElement('div');
+        /* 1) Компактная плашка в настройках расширений: заголовок, тумблер и вход в окно.
+           Всё остальное живёт в отдельном <dialog> — список расширений больше не растягивается. */
+        const teaser = document.createElement('div');
+        teaser.id = 'atmos-settings-teaser';
+        teaser.className = 'atmos-teaser';
+        teaser.innerHTML = `
+            <div class="atmos-teaser-head">
+                <b>✦ MAGIC AURA ✦</b>
+                <span class="atmos-ver">v${api.version || '0.2.0'}</span>
+            </div>
+            <div class="atmos-teaser-row">
+                <label class="atmos-enable">
+                    <span>Включено</span>
+                    <span class="atmos-switch" title="Включить атмосферу">
+                        <input type="checkbox" data-atmos="enabled">
+                        <span class="atmos-track"><span class="atmos-knob"></span></span>
+                    </span>
+                </label>
+                <button type="button" class="atmos-btn atmos-btn-accent" data-atmos-open>⚙ Сцены и настройки</button>
+            </div>
+            <div class="atmos-teaser-now" data-atmos-now></div>
+        `;
+        host.appendChild(teaser);
+        nodes.teaser = teaser;
+
+        /* 2) Модальное окно настроек: <dialog> даёт фокус-трап, Esc и ::backdrop. */
+        const panel = document.createElement('dialog');
         panel.id = 'atmos-settings';
-        panel.className = 'atmos-wrap';
-        /* Плашка — штатный inline-drawer ST: сворачивается его же обработчиком,
-           поэтому выглядит и ведёт себя как остальные расширения. */
+        panel.className = 'atmos-modal';
+        panel.setAttribute('aria-label', 'MAGIC AURA — настройки');
         panel.innerHTML = `
-            <div class="inline-drawer">
-                <div class="inline-drawer-toggle inline-drawer-header">
-                    <b>✦ MAGIC AURA ✦</b>
-                    <span class="atmos-ver">v${api.version || '0.2.0'}</span>
-                    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
-                </div>
-                <div class="inline-drawer-content">
+            <div class="atmos-modal-head">
+                <b>✦ MAGIC AURA ✦</b>
+                <span class="atmos-ver">v${api.version || '0.2.0'}</span>
+                <span class="atmos-modal-now" data-atmos-now></span>
+                <button type="button" class="atmos-modal-close" data-atmos-close aria-label="Закрыть настройки" title="Закрыть (Esc)">✕</button>
+            </div>
+            <div class="atmos-modal-tabs" role="tablist" aria-label="Разделы настроек">
+                <button type="button" role="tab" class="atmos-tab on" data-atmos-tab="scenes" aria-selected="true">🌌 Сцены</button>
+                <button type="button" role="tab" class="atmos-tab" data-atmos-tab="look" aria-selected="false">🎨 Эффекты</button>
+                <button type="button" role="tab" class="atmos-tab" data-atmos-tab="sound" aria-selected="false">🎚 Звук</button>
+                <button type="button" role="tab" class="atmos-tab" data-atmos-tab="day" aria-selected="false">🌗 Сутки</button>
+                <button type="button" role="tab" class="atmos-tab" data-atmos-tab="more" aria-selected="false">⚙ Ещё</button>
+            </div>
+            <div class="atmos-modal-body">
+                <section class="atmos-mpane" data-atmos-pane="scenes" role="tabpanel">
                     <label class="atmos-enable">
                         <span>Расширение включено</span>
                         <span class="atmos-switch" title="Включить атмосферу">
@@ -431,14 +466,8 @@ export function createUI(api) {
                         <input type="search" class="atmos-scene-search" data-atmos-search="panel" placeholder="🔎 Поиск сцены…" aria-label="Поиск сцены" autocomplete="off">
                     </div>
                     <div class="atmos-scenes" data-atmos-grid="panel">${scenesHtml('panel')}</div>
-                    <details class="atmos-mix-settings" open>
-                        <summary>🎚 Звук · микшер</summary>
-                        <div class="atmos-mix-panel" data-atmos-mix-host="panel"></div>
-                    </details>
-                    <details class="atmos-sec">
-                        <summary>🌗 Время суток и освещение</summary>
-                        <div class="atmos-day-panel" data-day-host="panel"></div>
-                    </details>
+                </section>
+                <section class="atmos-mpane" data-atmos-pane="look" role="tabpanel" hidden>
                     <div class="atmos-modes">
                         <span class="atmos-modes-label">Эффекты</span>
                         <div class="atmos-seg">
@@ -454,11 +483,11 @@ export function createUI(api) {
                             <button type="button" data-atmos-olayer="split">разделить</button>
                         </div>
                     </div>
-                    <div class="atmos-slider" data-atmos-split-row>
-                        <div class="atmos-slider-top"><span>линия раздела оверлея</span><b data-atmos-split-out></b></div>
-                        <input type="range" data-atmos-split min="20" max="98" step="1">
-                    </div>
                     <div class="atmos-sliders">
+                        <div class="atmos-slider" data-atmos-split-row>
+                            <div class="atmos-slider-top"><span>линия раздела оверлея</span><b data-atmos-split-out></b></div>
+                            <input type="range" data-atmos-split min="20" max="98" step="1">
+                        </div>
                         ${SLIDERS.map(
                             (sl) => `
                             <div class="atmos-slider">
@@ -467,9 +496,15 @@ export function createUI(api) {
                             </div>`,
                         ).join('')}
                     </div>
-                    <details class="atmos-sec">
-                        <summary>⚙ Тонкая настройка</summary>
-                        <div class="atmos-toggles">
+                </section>
+                <section class="atmos-mpane" data-atmos-pane="sound" role="tabpanel" hidden>
+                    <div class="atmos-mix-panel" data-atmos-mix-host="panel"></div>
+                </section>
+                <section class="atmos-mpane" data-atmos-pane="day" role="tabpanel" hidden>
+                    <div class="atmos-day-panel" data-day-host="panel"></div>
+                </section>
+                <section class="atmos-mpane" data-atmos-pane="more" role="tabpanel" hidden>
+                    <div class="atmos-toggles">
                         <label class="atmos-check"><input type="checkbox" data-atmos="syncPanel"><span></span>Синхронизация со Scene Panel</label>
                         <div class="atmos-panel-src" data-atmos-src></div>
                         <label class="atmos-check"><input type="checkbox" data-atmos="autoCompose"><span></span>Авто-сборка слоёв по Scene Panel</label>
@@ -492,8 +527,7 @@ export function createUI(api) {
                         <label class="atmos-check"><input type="checkbox" data-atmos="perChat"><span></span>Сцена у каждого чата</label>
                         <label class="atmos-check atmos-desktop-only"><input type="checkbox" data-atmos="showFab"><span></span>Кнопка на экране</label>
                         <label class="atmos-check"><input type="checkbox" data-atmos="debug"><span></span>Границы слоя (диагностика)</label>
-                        </div>
-                    </details>
+                    </div>
                     <div class="atmos-mobile-only">На телефоне кнопка в углу скрыта, чтобы не мешать отправке. Сцены — здесь.</div>
                     <div class="atmos-foot">
                         <label class="atmos-mini atmos-desktop-only">Кнопка
@@ -508,14 +542,51 @@ export function createUI(api) {
                     <div class="atmos-credit">
                         вдохновлено Nimbus для Tavo · сделано с любовью Selena's Tavern
                     </div>
-                </div>
+                </section>
             </div>
         `;
 
-        host.appendChild(panel);
+        document.body.appendChild(panel);
         nodes.panel = panel;
 
+        setTab = (name) => {
+            activeTab = name;
+            panel.querySelectorAll('[data-atmos-tab]').forEach((b) => {
+                const on = b.dataset.atmosTab === name;
+                b.classList.toggle('on', on);
+                b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            panel.querySelectorAll('[data-atmos-pane]').forEach((pane) => {
+                pane.hidden = pane.dataset.atmosPane !== name;
+            });
+        };
+        const openModal = (tab) => {
+            if (tab) setTab(tab);
+            if (!panel.open) {
+                if (typeof panel.showModal === 'function') panel.showModal();
+                else panel.setAttribute('open', '');
+                api.playUiSound?.('open');
+            }
+        };
+        const closeModal = () => {
+            if (typeof panel.close === 'function' && panel.open) panel.close();
+            else panel.removeAttribute('open');
+        };
+        nodes.openModal = openModal;
+
+        teaser.addEventListener('click', (e) => {
+            if (e.target.closest('[data-atmos-open]')) openModal();
+        });
+        teaser.addEventListener('input', (e) => {
+            const en = e.target.closest('[data-atmos="enabled"]');
+            if (en) api.patch('enabled', en.checked);
+        });
+
         panel.addEventListener('click', (e) => {
+            if (e.target === panel) { closeModal(); return; }
+            const tabBtn = e.target.closest('[data-atmos-tab]');
+            if (tabBtn) { setTab(tabBtn.dataset.atmosTab); return; }
+            if (e.target.closest('[data-atmos-close]')) { closeModal(); return; }
             if (onMixerClick(e)) return;
             if (onDayClick(e)) return;
             const chip = e.target.closest('[data-atmos-scene]');
@@ -691,6 +762,7 @@ export function createUI(api) {
             <div class="atmos-pop-foot">
                 <button type="button" class="atmos-pop-btn" data-atmos="maker-new">＋ Новая сцена</button>
                 <button type="button" class="atmos-pop-btn" data-atmos="maker-current" title="Редактировать текущую сцену">✎ Редактировать</button>
+                <button type="button" class="atmos-pop-btn atmos-pop-gear" data-atmos="open-settings" title="Настройки Magic Aura" aria-label="Настройки Magic Aura">⚙</button>
             </div>
         `;
         box.appendChild(pop);
@@ -806,6 +878,11 @@ export function createUI(api) {
                 else api.openMaker?.({});
                 return;
             }
+            if (e.target.closest('[data-atmos="open-settings"]')) {
+                togglePop(false);
+                nodes.openModal?.('scenes');
+                return;
+            }
             if (e.target.closest('[data-atmos="off"]')) api.setScene(null);
         });
 
@@ -851,11 +928,26 @@ export function createUI(api) {
             applySceneFilter(nodes.pop, sceneQuery.pop);
         }
 
+        if (nodes.teaser) {
+            nodes.teaser.classList.toggle('off', !s.enabled);
+            const ten = nodes.teaser.querySelector('[data-atmos="enabled"]');
+            if (ten) ten.checked = !!s.enabled;
+            const curSc = (api.scenes || []).find((x) => x.id === s.scene);
+            const now = curSc ? `${curSc.icon || '🌌'} ${curSc.name}` : 'Сцена не выбрана';
+            const tnow = nodes.teaser.querySelector('[data-atmos-now]');
+            if (tnow) tnow.textContent = s.enabled ? now : `Выключено · ${now}`;
+            const openBtn = nodes.teaser.querySelector('[data-atmos-open]');
+            if (openBtn) openBtn.textContent = '⚙ Настройки и сцены';
+        }
         if (nodes.panel) {
             const p = nodes.panel;
+            const curSc = (api.scenes || []).find((x) => x.id === s.scene);
+            const now = curSc ? `${curSc.icon || '🌌'} ${curSc.name}` : 'Сцена не выбрана';
+            p.querySelectorAll('.atmos-modal-now').forEach((n) => { n.textContent = s.enabled ? now : `выключено · ${now}`; });
             p.classList.toggle('off', !s.enabled);
             const en = p.querySelector('[data-atmos="enabled"]');
             if (en) en.checked = !!s.enabled;
+            if (activeTab) setTab(activeTab);
 
             p.querySelectorAll('[data-atmos-scene]').forEach((chip) => {
                 chip.classList.toggle('on', s.enabled && s.scene === chip.dataset.atmosScene);

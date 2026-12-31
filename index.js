@@ -198,7 +198,7 @@ function rememberChat() {
 const engine = new Engine();
 const sound = createSoundEngine();
 
-const VERSION = '0.22.0';
+const VERSION = '0.23.0';
 
 /* ---------- свои сцены (мейкер) ---------- */
 
@@ -1209,6 +1209,7 @@ export function unload() {
     sound.destroy();
     maker.hide();
     document.getElementById('atmos-settings')?.remove();
+    document.getElementById('atmos-settings-teaser')?.remove();
     document.getElementById('atmos-ui')?.remove();
     document.getElementById('atmos-maker')?.remove();
 }
